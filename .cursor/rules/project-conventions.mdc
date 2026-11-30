@@ -1,0 +1,78 @@
+---
+description: Conventions for this FastAPI + SQLAlchemy + Alembic + Neon backend and Vite + React frontend.
+globs: backend/**,frontend/**
+alwaysApply: false
+---
+
+# Project conventions
+
+## Structure
+
+- `backend/` is the API (FastAPI, Python 3.14, managed with uv). `frontend/` is the screens (Vite + React + TypeScript).
+- API routes start with `/api`. The frontend calls them with relative paths through `apiFetch("/api/...")` from `frontend/src/api.ts` (not `fetch`); Vite forwards `/api` to the backend.
+- Put routes in `backend/app/routers/<feature>.py` (an `APIRouter`) and include them in `backend/app/main.py`.
+- Request and response bodies are Pydantic models in `backend/app/schemas.py`. Every route declares its response type.
+- Check every limit in the requirements (characters, ranges, choices) in the API with Pydantic (`Field` constraints, `Literal`), not only on the screen.
+- Validation errors (422) have one shape: `{"detail": {"errors": {"<field>": "<Japanese reason>"}}}`, built by the handler in `backend/app/errors.py`. The field key is the location joined with dots, without the leading `body` / `query` / `path` / `header` / `cookie` (for example `name`, or `lines.0.qty` for a nested or list field). Errors with no field (broken JSON, `model_validator`) use `"form"`.
+- For your own checks, raise `ValueError("<Japanese reason>")`: in a `field_validator` for one field, in a `model_validator` for a check across fields (its reason goes to `"form"`). The handler uses that text.
+- Other errors of your own are `HTTPException(<4xx>, "<Japanese message>")` (for example 409). The screen shows that message above the form.
+- The screen shows each 422 reason under its field and `form` above the form: read them with `readErrors` or `saveJson` from `frontend/src/api.ts`, and pass them to `Field`'s `error`. `frontend/src/AuthForm.tsx` is the example.
+- Database access goes through the session from `Depends(get_db)` (`backend/app/db.py`). Do not create another engine.
+- Run Python tools with `uv run` inside `backend/` (for example `uv run pytest`). Never use `pip install` or a different Python; add packages with `uv add`.
+
+## Database
+
+- Tables are SQLAlchemy 2 classes (`Mapped[...]`, `mapped_column`) in `backend/app/models.py`, following `docs/design.md`.
+- Date-time columns are `DateTime(timezone=True)`, so the API returns date-times with a time zone. Date-only columns are `Date`.
+- When code sets a date-time, use `datetime.now(UTC)` (never `datetime.now()` without a time zone, nor `utcnow()`).
+- "Today" means today in Japan (`Asia/Tokyo`), never the server's date: use `today_in_japan()` from `backend/app/dates.py`. Do not use Pydantic's `FutureDate` / `PastDate` for this (they use the server's date); check with `today_in_japan()` in a `field_validator`.
+- After changing the models, create a migration with `uv run alembic revision --autogenerate -m "<short message>"`, read it, then apply it with `uv run alembic upgrade head` (development branch) and `ENV_FILE=.env.test uv run alembic upgrade head` (test branch). On Windows PowerShell, set the variable first: `$env:ENV_FILE=".env.test"; uv run alembic upgrade head; Remove-Item Env:ENV_FILE`.
+- Do not edit a migration that has already been applied; create a new one.
+
+## Login (FastAPI OAuth2 password flow with JWT)
+
+- Login is already built, following the official FastAPI tutorial: `backend/app/security.py` (pwdlib + PyJWT), `backend/app/auth.py` (`get_current_user`), `backend/app/routers/auth.py` (`/api/auth/register`, `/api/auth/token`, `/api/auth/me`), and the `users` table. Do not build another login and do not change the columns of the `User` model.
+- Every API except sign-up and log-in requires login: add `user: CurrentUser` (from `app.auth`) to the route function.
+- App data that belongs to a user has a `user_id` column pointing to `users.id`. Every query filters by the logged-in user's id, so nobody can read or change another user's data.
+- A table whose rows always belong to a parent row the user owns (for example the lines of an order) does not need its own user id: query it by joining the parent and filtering by the parent's `user_id`. Adding a `relationship()` to the `User` model for this is fine; do not change the `users` table's columns.
+- When a user opens another user's item (or one that does not exist), the API returns 404 and the screen shows 「見つかりません」. Do not return 403. When the API returns 404, the screen returns `<NotFoundPage />` (`frontend/src/pages/NotFoundPage.tsx`).
+- When an API call returns 401 (the log-in has expired), `apiFetch` discards the token and `App.tsx` (through `onUnauthorized`) shows the log-in screen. Do not handle 401 in each screen.
+- The frontend keeps the token in `sessionStorage` and calls protected APIs with `apiFetch` from `frontend/src/api.ts`, which adds the `Authorization: Bearer` header. Log-out only discards the token.
+- In unit tests, override `get_current_user` with `app.dependency_overrides` instead of logging in.
+
+## Secrets
+
+- Read settings only through `get_settings()` (`backend/app/settings.py`). Never write a key or connection string in code.
+- Never read, print or edit `backend/.env` or `backend/.env.test`. If a new setting is needed, add it to `Settings` and to `.env.example` (and `.env.test.example`) with an empty value, and tell the user.
+- The frontend never talks to OpenAI or the database directly, and never holds a secret.
+
+## AI feature (OpenAI)
+
+- Use `get_openai()`, `get_model()` and `is_ai_mock()` from `app.ai.client`. Do not create another `OpenAI` client and never hard-code a model name.
+- Use the Responses API (`responses.create`, or `responses.parse` for structured output). Do not use Chat Completions.
+- Put each AI feature in its own module in `backend/app/ai/` (for example `summarize_review.py`) that exports one function. Routes call that function; they do not call OpenAI directly.
+- Keep the prompt text in `backend/app/ai/prompts/<feature>.py` as a module-level constant.
+- When the result has fields (categories, lists, scores), use Structured Outputs: a Pydantic model passed as `text_format=`, and read `output_parsed`.
+- When `is_ai_mock()` is true, return a fixed result from `backend/app/ai/mocks/<feature>.py` without calling OpenAI. The E2E test runs with `AI_MOCK=true`.
+- On errors: a timeout of the OpenAI call (`openai.APITimeoutError`) → 504. Every other failure of the AI feature → 502: other `openai.APIError`, a missing setting such as `OPENAI_MODEL` (the `RuntimeError` from `get_model()`), and an AI output that breaks the rules of the requirements, such as too many characters (raise your own error for that in the AI module). The response body has one fixed Japanese message that the screen shows. Log the real error on the server; never send the raw error to the screen.
+
+## Tests
+
+- Backend unit tests live in `backend/tests/unit/` and do not touch the database or OpenAI (override `get_db` with `app.dependency_overrides`, and mock the AI function). No test may call the real OpenAI API.
+- Backend integration tests live in `backend/tests/integration/`, are marked `@pytest.mark.integration`, call the API through `TestClient`, and use the Neon test branch.
+- To build OpenAI errors in tests, use `httpx2.Request` / `httpx2.Response` (the OpenAI SDK 3.x uses `httpx2`, not `httpx`), for example `openai.APITimeoutError(request=httpx2.Request("POST", "https://api.openai.com/v1/responses"))`.
+- Frontend unit tests sit next to the components as `*.test.tsx` and mock `fetch`.
+- The E2E test in `frontend/e2e/` covers the one flow shown in the final presentation. Keep it to that one flow.
+- `npm run check` (at the repository root) must pass before a task is done.
+
+## Screens and their look
+
+- Screens switch by URL with `react-router`: one file per screen in `frontend/src/pages/<Screen>Page.tsx`, routes in `frontend/src/App.tsx`. A screen that needs login is wrapped in `RequireLogin` (the `page(...)` helper in `App.tsx`), which shows the log-in screen when nobody is logged in. Read the logged-in user with `useSession()` from `frontend/src/session.ts`.
+- Build screens from the shared parts in `frontend/src/components/` (`ui.tsx`: `Button` with `variant` primary / secondary / ai / danger / ghost, `LinkButton`, `Card`, `PageHeader`, `Field`, `ErrorText`; `ConfirmDelete.tsx`) and the classes and colour variables in `frontend/src/index.css`. `Button` is `type="button"` by default; the button that sends a form needs `type="submit"`. Do not add a CSS framework or a UI library, and do not write inline styles or colours.
+- Colours have roles: primary for save and create, `ai` (purple) for anything that calls the AI, `danger` (red) only for delete. Delete always asks first on the same page (はい / いいえ) with `ConfirmDelete`, never with `window.confirm`.
+- Buttons and inputs are at least 44px high. Every screen works at 360px wide (one column on a phone).
+- Format dates and date-times only with the functions in `frontend/src/format.ts`, in Japan time: `formatDate` → `2026/11/23` (only for date columns), `formatDateTime` → `2026/11/23 14:30` (for every date-time column, such as `created_at`). "Today" on the screen is `todayInJapan()`, never the browser's or the server's date.
+
+## Dependencies
+
+- Do not add a package unless the task needs it. If you add one, say why in the PR body.

@@ -1,0 +1,12 @@
+{
+  "recommendations": [
+    "ms-python.python",
+    "anysphere.cursorpyright",
+    "ms-python.debugpy",
+    "charliermarsh.ruff",
+    "christian-kohler.path-intellisense",
+    "esbenp.prettier-vscode",
+    "oxc.oxc-vscode",
+    "ms-playwright.playwright"
+  ]
+}
