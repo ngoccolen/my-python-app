@@ -14,19 +14,19 @@ export default function AuthForm({ onLoggedIn }: { onLoggedIn: () => void }) {
     setErrors({});
     setBusy(true);
     const form = new FormData(event.currentTarget);
-    const email = String(form.get("email"));
+    const username = String(form.get("username"));
     const password = String(form.get("password"));
 
     try {
       if (mode === "signup") {
-        const result = await register(String(form.get("name")), email, password);
+        const result = await register(username, password);
         if (!result.ok) {
           setErrors(result.errors);
           return;
         }
       }
-      if (!(await login(email, password))) {
-        setErrors({ form: "メールアドレスかパスワードが違います。" });
+      if (!(await login(username, password))) {
+        setErrors({ form: "ユーザー名かパスワードが違います。" });
         return;
       }
       onLoggedIn();
@@ -45,27 +45,15 @@ export default function AuthForm({ onLoggedIn }: { onLoggedIn: () => void }) {
               <ErrorText>{errors.form}</ErrorText>
             </div>
           )}
-          {mode === "signup" && (
-            <Field label="名前" htmlFor="name" error={errors.name}>
-              <input
-                id="name"
-                name="name"
-                className="input"
-                required
-                autoComplete="name"
-                aria-invalid={errors.name ? true : undefined}
-              />
-            </Field>
-          )}
-          <Field label="メールアドレス" htmlFor="email" error={errors.email}>
+          <Field label="ユーザー名" htmlFor="username" error={errors.username}>
             <input
-              id="email"
-              name="email"
-              type="email"
+              id="username"
+              name="username"
               className="input"
               required
-              autoComplete="email"
-              aria-invalid={errors.email ? true : undefined}
+              maxLength={50}
+              autoComplete="username"
+              aria-invalid={errors.username ? true : undefined}
             />
           </Field>
           <Field label="パスワード（8文字以上）" htmlFor="password" error={errors.password}>

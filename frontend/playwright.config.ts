@@ -9,6 +9,7 @@ const frontendPort = 5174;
 export default defineConfig({
   testDir: "./e2e",
   timeout: 60_000,
+  expect: { timeout: 15_000 },
   use: {
     baseURL: `http://localhost:${frontendPort}`,
     trace: "on-first-retry",

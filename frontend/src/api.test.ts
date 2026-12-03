@@ -22,8 +22,8 @@ describe("readErrors", () => {
 
   it("ほかの 4xx で detail が文なら、その文を form に返す", async () => {
     expect(
-      await readErrors(fakeResponse(409, { detail: "このメールアドレスは登録されています。" })),
-    ).toEqual({ form: "このメールアドレスは登録されています。" });
+      await readErrors(fakeResponse(409, { detail: "このユーザー名は登録されています。" })),
+    ).toEqual({ form: "このユーザー名は登録されています。" });
   });
 
   it("ほかの失敗なら、form に決まった文を返す", async () => {

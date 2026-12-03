@@ -21,10 +21,11 @@ router = APIRouter(prefix="/api/auth", tags=["auth"])
 
 @router.post("/register", status_code=status.HTTP_201_CREATED)
 def register(body: UserCreate, db: Annotated[Session, Depends(get_db)]) -> UserRead:
-    email = body.email.lower()
-    if db.scalar(select(User).where(User.email == email)) is not None:
-        raise HTTPException(status.HTTP_409_CONFLICT, "このメールアドレスは登録されています。")
-    user = User(name=body.name, email=email, hashed_password=hash_password(body.password))
+    # users の列は変えない: name に表示用、email 列に小文字のユーザー名（重複確認・ログイン用）
+    key = body.username.lower()
+    if db.scalar(select(User).where(User.email == key)) is not None:
+        raise HTTPException(status.HTTP_409_CONFLICT, "このユーザー名は登録されています。")
+    user = User(name=body.username, email=key, hashed_password=hash_password(body.password))
     db.add(user)
     db.commit()
     db.refresh(user)
@@ -36,12 +37,11 @@ def login(
     form: Annotated[OAuth2PasswordRequestForm, Depends()],
     db: Annotated[Session, Depends(get_db)],
 ) -> Token:
-    # OAuth2 の決まりで、メールアドレスは username という名前で受け取る
     user = db.scalar(select(User).where(User.email == form.username.lower()))
     if not verify_password(form.password, user.hashed_password if user else None) or user is None:
         raise HTTPException(
             status.HTTP_401_UNAUTHORIZED,
-            "メールアドレスかパスワードが違います。",
+            "ユーザー名かパスワードが違います。",
             headers={"WWW-Authenticate": "Bearer"},
         )
     return Token(access_token=create_access_token(user.id))

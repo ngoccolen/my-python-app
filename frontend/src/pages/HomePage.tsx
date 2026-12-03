@@ -1,7 +1,7 @@
-import { Card, PageHeader } from "../components/ui";
+import { Card, LinkButton, PageHeader } from "../components/ui";
 import { useSession } from "../session";
 
-// ログインした人のホーム。工程3で、docs/design.md の画面に置き換えていく
+// ログインした人のホーム。ここから単元の画面へ進む
 export default function HomePage() {
   const { user } = useSession();
   return (
@@ -9,7 +9,12 @@ export default function HomePage() {
       <PageHeader title="ホーム" />
       <Card>
         <p>{user?.name} さんがログインしています。</p>
-        <p>工程3で、docs/design.md の画面を作っていきます。</p>
+        <div className="form-actions">
+          <LinkButton to="/units">単元一覧</LinkButton>
+          <LinkButton to="/units/new" variant="primary">
+            単元を登録
+          </LinkButton>
+        </div>
       </Card>
     </>
   );

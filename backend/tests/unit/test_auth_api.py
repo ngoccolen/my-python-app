@@ -46,23 +46,24 @@ def test_登録できる(client: TestClient) -> None:
 
     response = client.post(
         "/api/auth/register",
-        json={"name": "テスト", "email": "T@example.com", "password": "password-1234"},
+        json={"username": "Teacher1", "password": "password-1234"},
     )
 
     assert response.status_code == 201
-    assert response.json() == {"id": 1, "name": "テスト", "email": "t@example.com"}
+    assert response.json() == {"id": 1, "name": "Teacher1", "email": "teacher1"}
     saved: User = db.add.call_args.args[0]
     assert saved.hashed_password != "password-1234"
 
 
-def test_同じメールアドレスでは登録できない(client: TestClient) -> None:
+def test_同じユーザー名では登録できない(client: TestClient) -> None:
     db = MagicMock()
-    db.scalar.return_value = User(id=1, name="a", email="t@example.com", hashed_password="x")
+    db.scalar.return_value = User(id=1, name="teacher1", email="teacher1", hashed_password="x")
     app.dependency_overrides[get_db] = lambda: db
 
     response = client.post(
         "/api/auth/register",
-        json={"name": "テスト", "email": "t@example.com", "password": "password-1234"},
+        json={"username": "Teacher1", "password": "password-1234"},
     )
 
     assert response.status_code == 409
+    assert response.json()["detail"] == "このユーザー名は登録されています。"
