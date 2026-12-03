@@ -11,8 +11,9 @@ test("登録すると、名前が出て、単元を登録・一覧表示でき�
   };
 
   await page.goto("/");
-  await page.getByRole("button", { name: "はじめての人は、登録へ" }).click();
+  await page.getByRole("button", { name: "アカウントを作成" }).click();
   await page.getByLabel("ユーザー名").fill(username);
+  await page.getByLabel("メールアドレス").fill(`${username}@example.com`);
   await page.getByLabel("パスワード（8文字以上）").fill("password-1234");
   await page.getByRole("button", { name: "登録する" }).click();
 

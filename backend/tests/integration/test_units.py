@@ -9,7 +9,14 @@ from app.messages import DUPLICATE_UNIT
 
 def login_new_teacher(client: TestClient) -> dict[str, str]:
     username = f"it-{uuid.uuid4().hex}"
-    client.post("/api/auth/register", json={"username": username, "password": "password-1234"})
+    client.post(
+        "/api/auth/register",
+        json={
+            "username": username,
+            "email": f"{username}@example.com",
+            "password": "password-1234",
+        },
+    )
     token = client.post("/api/auth/token", data={"username": username, "password": "password-1234"})
     return {"Authorization": f"Bearer {token.json()['access_token']}"}
 

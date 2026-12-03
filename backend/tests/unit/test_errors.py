@@ -176,7 +176,10 @@ def main_client() -> Iterator[TestClient]:
 
 
 def test_登録のAPIも_項目ごとに日本語の理由を返す(main_client: TestClient) -> None:
-    response = main_client.post("/api/auth/register", json={"username": "", "password": "short"})
+    response = main_client.post(
+        "/api/auth/register",
+        json={"username": "", "email": "a@example.com", "password": "short"},
+    )
 
     assert errors(response) == {
         "username": "入力してください。",

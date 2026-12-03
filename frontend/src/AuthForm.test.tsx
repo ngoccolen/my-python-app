@@ -1,4 +1,4 @@
-import { fireEvent, render, screen } from "@testing-library/react";
+﻿import { fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import AuthForm from "./AuthForm";
 
@@ -8,21 +8,23 @@ afterEach(() => {
 });
 
 function stubFetch(status: number, body: unknown) {
-  vi.stubGlobal(
-    "fetch",
-    vi.fn().mockResolvedValue({
-      ok: status < 400,
-      status,
-      json: () => Promise.resolve(body),
-    }),
-  );
+  const fetchMock = vi.fn().mockResolvedValue({
+    ok: status < 400,
+    status,
+    json: () => Promise.resolve(body),
+  });
+  vi.stubGlobal("fetch", fetchMock);
+  return fetchMock;
 }
 
-// 登録のフォームに入れて、「登録する」を押す
+// 登録の画面を開いて、入力して送る
 function submitSignup() {
   render(<AuthForm onLoggedIn={vi.fn()} />);
-  fireEvent.click(screen.getByRole("button", { name: "はじめての人は、登録へ" }));
+  fireEvent.click(screen.getByRole("button", { name: "アカウントを作成" }));
   fireEvent.change(screen.getByLabelText("ユーザー名"), { target: { value: "teacher1" } });
+  fireEvent.change(screen.getByLabelText("メールアドレス"), {
+    target: { value: "teacher1@example.com" },
+  });
   fireEvent.change(screen.getByLabelText("パスワード（8文字以上）"), {
     target: { value: "password-1234" },
   });
@@ -30,36 +32,69 @@ function submitSignup() {
 }
 
 describe("AuthForm", () => {
-  it("登録済みのユーザー名なら、API の文をフォームの上に出す", async () => {
-    stubFetch(409, { detail: "このユーザー名は登録されています。" });
+  it("ログインの画面には、ユーザー名とパスワードだけがある", () => {
+    render(<AuthForm onLoggedIn={vi.fn()} />);
+
+    expect(screen.getByLabelText("ユーザー名")).toBeInTheDocument();
+    expect(screen.getByLabelText("パスワード")).toBeInTheDocument();
+    expect(screen.queryByLabelText("メールアドレス")).not.toBeInTheDocument();
+  });
+
+  it("「アカウントを作成」の案内が、ログインと同じカードの中にある", () => {
+    render(<AuthForm onLoggedIn={vi.fn()} />);
+
+    const card = screen.getByRole("heading", { name: "ログイン" }).closest("section");
+    expect(card).toContainElement(screen.getByRole("button", { name: "アカウントを作成" }));
+  });
+
+  it("登録の画面には、メールアドレスの欄があり、API にも送る", async () => {
+    const fetchMock = stubFetch(409, { detail: "このユーザー名は登録されています。" });
+
+    submitSignup();
+
+    await screen.findByRole("alert");
+    const [path, init] = fetchMock.mock.calls[0] as [string, RequestInit];
+    expect(path).toBe("/api/auth/register");
+    expect(JSON.parse(init.body as string)).toEqual({
+      username: "teacher1",
+      email: "teacher1@example.com",
+      password: "password-1234",
+    });
+  });
+
+  it("登録で 409 のときは、API の日本語のメッセージをフォームの上に出す", async () => {
+    stubFetch(409, { detail: "このメールアドレスは登録されています。" });
 
     submitSignup();
 
     expect(await screen.findByRole("alert")).toHaveTextContent(
-      "このユーザー名は登録されています。",
+      "このメールアドレスは登録されています。",
     );
   });
 
-  it("入力の誤り（422）なら、理由をその入力欄の下に出す", async () => {
+  it("入力の誤り(422)は、項目の下に出す", async () => {
     stubFetch(422, {
       detail: {
-        errors: { username: "50文字までにしてください。", password: "8文字以上にしてください。" },
+        errors: {
+          email: "メールアドレスの形で入れてください。",
+          password: "8文字以上にしてください。",
+        },
       },
     });
 
     submitSignup();
 
-    expect(await screen.findByText("50文字までにしてください。")).toBeInTheDocument();
+    expect(await screen.findByText("メールアドレスの形で入れてください。")).toBeInTheDocument();
     expect(screen.getByText("8文字以上にしてください。")).toBeInTheDocument();
-    expect(screen.getByLabelText("ユーザー名")).toHaveAttribute("aria-invalid", "true");
+    expect(screen.getByLabelText("メールアドレス")).toHaveAttribute("aria-invalid", "true");
     expect(screen.queryByRole("alert")).not.toBeInTheDocument();
   });
 
-  it("ログインできなければ、フォームの上に理由を出す", async () => {
+  it("ログインに失敗したら、フォームの上にメッセージを出す", async () => {
     stubFetch(401, { detail: "ユーザー名かパスワードが違います。" });
     render(<AuthForm onLoggedIn={vi.fn()} />);
     fireEvent.change(screen.getByLabelText("ユーザー名"), { target: { value: "teacher1" } });
-    fireEvent.change(screen.getByLabelText("パスワード（8文字以上）"), {
+    fireEvent.change(screen.getByLabelText("パスワード"), {
       target: { value: "wrong-password" },
     });
     fireEvent.click(screen.getByRole("button", { name: "ログインする" }));

@@ -43,11 +43,15 @@ export async function apiFetch(path: string, init: RequestInit = {}): Promise<Re
   return response;
 }
 
-export async function register(username: string, password: string): Promise<SaveResult<User>> {
+export async function register(
+  username: string,
+  email: string,
+  password: string,
+): Promise<SaveResult<User>> {
   const response = await fetch("/api/auth/register", {
     method: "POST",
     headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ username, password }),
+    body: JSON.stringify({ username, email, password }),
   });
   if (!response.ok) return { ok: false, errors: await readErrors(response) };
   return { ok: true, data: (await response.json()) as User };

@@ -13,7 +13,11 @@ def test_登録してログインすると自分の情報が返る() -> None:
 
     registered = client.post(
         "/api/auth/register",
-        json={"username": username, "password": "password-1234"},
+        json={
+            "username": username,
+            "email": f"{username}@example.com",
+            "password": "password-1234",
+        },
     )
     assert registered.status_code == 201
 

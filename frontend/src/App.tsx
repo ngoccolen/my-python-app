@@ -24,9 +24,9 @@ function Header() {
       <div className="app-header-inner">
         <Link to="/" className="logo">
           <span className="logo-mark" aria-hidden>
-            ア
+            問
           </span>
-          <span className="logo-name">（アプリの名前）</span>
+          <span className="logo-name">小テストメーカー</span>
         </Link>
         {user && (
           <>
