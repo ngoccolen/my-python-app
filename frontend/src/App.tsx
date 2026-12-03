@@ -5,6 +5,8 @@ import { fetchMe, logout, onUnauthorized, type User } from "./api";
 import { Button } from "./components/ui";
 import HomePage from "./pages/HomePage";
 import NotFoundPage from "./pages/NotFoundPage";
+import UnitFormPage from "./pages/UnitFormPage";
+import UnitsPage from "./pages/UnitsPage";
 import { SessionContext, useSession } from "./session";
 
 // ログインが必要な画面。ログインしていなければ、ログインの画面を出す（ログインしたら、その画面に戻る）
@@ -22,9 +24,9 @@ function Header() {
       <div className="app-header-inner">
         <Link to="/" className="logo">
           <span className="logo-mark" aria-hidden>
-            ア
+            問
           </span>
-          <span className="logo-name">（アプリの名前）</span>
+          <span className="logo-name">小テストメーカー</span>
         </Link>
         {user && (
           <>
@@ -81,6 +83,8 @@ export default function App() {
         <main>
           <Routes>
             <Route path="/" element={page(<HomePage />)} />
+            <Route path="/units" element={page(<UnitsPage />)} />
+            <Route path="/units/new" element={page(<UnitFormPage />)} />
             <Route path="*" element={page(<NotFoundPage />)} />
           </Routes>
         </main>

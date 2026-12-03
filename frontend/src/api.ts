@@ -4,6 +4,16 @@ const TOKEN_KEY = "access_token";
 
 export type User = { id: number; name: string; email: string };
 
+export type Unit = {
+  id: number;
+  subject: string;
+  grade: string;
+  name: string;
+  created_at: string;
+  question_count: number;
+  confirmed_count: number;
+};
+
 export function getToken(): string | null {
   return sessionStorage.getItem(TOKEN_KEY);
 }
@@ -34,24 +44,23 @@ export async function apiFetch(path: string, init: RequestInit = {}): Promise<Re
 }
 
 export async function register(
-  name: string,
+  username: string,
   email: string,
   password: string,
 ): Promise<SaveResult<User>> {
   const response = await fetch("/api/auth/register", {
     method: "POST",
     headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ name, email, password }),
+    body: JSON.stringify({ username, email, password }),
   });
   if (!response.ok) return { ok: false, errors: await readErrors(response) };
   return { ok: true, data: (await response.json()) as User };
 }
 
-// OAuth2 の決まりで、メールアドレスは username という名前で送る
-export async function login(email: string, password: string): Promise<boolean> {
+export async function login(username: string, password: string): Promise<boolean> {
   const response = await fetch("/api/auth/token", {
     method: "POST",
-    body: new URLSearchParams({ username: email, password }),
+    body: new URLSearchParams({ username, password }),
   });
   if (!response.ok) return false;
   const { access_token } = (await response.json()) as { access_token: string };

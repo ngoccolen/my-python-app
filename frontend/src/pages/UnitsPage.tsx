@@ -1,0 +1,94 @@
+import { useEffect, useState } from "react";
+import { apiFetch, type Unit } from "../api";
+import { Card, ErrorText, Field, LinkButton, PageHeader } from "../components/ui";
+
+import { LOADING, UNITS_EMPTY, UNITS_LOAD_ERROR, UNITS_NO_MATCH } from "../messages";
+
+export default function UnitsPage() {
+  const [subject, setSubject] = useState("");
+  const [grade, setGrade] = useState("");
+  const [units, setUnits] = useState<Unit[] | null>(null);
+  const [error, setError] = useState("");
+
+  useEffect(() => {
+    let cancelled = false;
+    const params = new URLSearchParams();
+    if (subject.trim()) params.set("subject", subject.trim());
+    if (grade.trim()) params.set("grade", grade.trim());
+    apiFetch(`/api/units?${params.toString()}`)
+      .then(async (response) => {
+        if (cancelled) return;
+        if (!response.ok) {
+          setError(UNITS_LOAD_ERROR);
+          return;
+        }
+        setError("");
+        setUnits((await response.json()) as Unit[]);
+      })
+      .catch(() => {
+        if (!cancelled) setError(UNITS_LOAD_ERROR);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [subject, grade]);
+
+  const filtering = subject.trim() !== "" || grade.trim() !== "";
+
+  return (
+    <>
+      <PageHeader
+        title="単元一覧"
+        actions={
+          <LinkButton to="/units/new" variant="primary">
+            単元を登録
+          </LinkButton>
+        }
+      />
+      <Card>
+        <div className="form-row">
+          <Field label="科目で絞り込む" htmlFor="filter-subject">
+            <input
+              id="filter-subject"
+              className="input"
+              value={subject}
+              onChange={(event) => setSubject(event.target.value)}
+            />
+          </Field>
+          <Field label="学年/レベルで絞り込む" htmlFor="filter-grade">
+            <input
+              id="filter-grade"
+              className="input"
+              value={grade}
+              onChange={(event) => setGrade(event.target.value)}
+            />
+          </Field>
+        </div>
+      </Card>
+      <ErrorText>{error}</ErrorText>
+      {units === null && !error && <p>{LOADING}</p>}
+      {units !== null && units.length === 0 && (
+        <Card>
+          <div className="empty">
+            <p className="empty-text">{filtering ? UNITS_NO_MATCH : UNITS_EMPTY}</p>
+          </div>
+        </Card>
+      )}
+      {units !== null && units.length > 0 && (
+        <ul className="list">
+          {units.map((unit) => (
+            <li key={unit.id} className="card unit-item">
+              <h2>{unit.name}</h2>
+              <p className="unit-meta">
+                {unit.subject}／{unit.grade}
+              </p>
+              <p className="unit-meta">
+                {unit.question_count}問(うち確認済み{unit.confirmed_count}問)
+              </p>
+            </li>
+          ))}
+        </ul>
+      )}
+    </>
+  );
+}

@@ -294,6 +294,13 @@ textarea.input {
   display: grid;
   gap: 12px;
 }
+.unit-item h2 {
+  margin-bottom: 4px;
+}
+.unit-meta {
+  margin: 0;
+  color: var(--muted);
+}
 .detail-grid {
   display: grid;
   grid-template-columns: 9em 1fr;
@@ -361,9 +368,17 @@ textarea.input {
   max-width: 420px;
   margin: 24px auto 0;
 }
-.auth-wrap .switch {
+/* ログインと登録を切り替える1行。カードの中に、色つきの文字で出す */
+.auth-switch {
   margin-top: 12px;
   text-align: center;
+}
+.auth-switch .auth-link {
+  color: var(--primary);
+  font-weight: 700;
+}
+.auth-switch .auth-link:hover:not(:disabled) {
+  color: var(--primary-hover);
 }
 
 /* スマートフォン（360px まで1列で使える） */

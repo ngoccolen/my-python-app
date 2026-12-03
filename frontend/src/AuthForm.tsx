@@ -14,19 +14,19 @@ export default function AuthForm({ onLoggedIn }: { onLoggedIn: () => void }) {
     setErrors({});
     setBusy(true);
     const form = new FormData(event.currentTarget);
-    const email = String(form.get("email"));
+    const username = String(form.get("username"));
     const password = String(form.get("password"));
 
     try {
       if (mode === "signup") {
-        const result = await register(String(form.get("name")), email, password);
+        const result = await register(username, String(form.get("email")), password);
         if (!result.ok) {
           setErrors(result.errors);
           return;
         }
       }
-      if (!(await login(email, password))) {
-        setErrors({ form: "メールアドレスかパスワードが違います。" });
+      if (!(await login(username, password))) {
+        setErrors({ form: "ユーザー名かパスワードが違います。" });
         return;
       }
       onLoggedIn();
@@ -45,37 +45,43 @@ export default function AuthForm({ onLoggedIn }: { onLoggedIn: () => void }) {
               <ErrorText>{errors.form}</ErrorText>
             </div>
           )}
+          <Field label="ユーザー名" htmlFor="username" error={errors.username}>
+            <input
+              id="username"
+              name="username"
+              className="input"
+              required
+              maxLength={50}
+              autoComplete="username"
+              aria-invalid={errors.username ? true : undefined}
+            />
+          </Field>
           {mode === "signup" && (
-            <Field label="名前" htmlFor="name" error={errors.name}>
+            <Field label="メールアドレス" htmlFor="email" error={errors.email}>
               <input
-                id="name"
-                name="name"
+                id="email"
+                name="email"
+                type="email"
                 className="input"
                 required
-                autoComplete="name"
-                aria-invalid={errors.name ? true : undefined}
+                maxLength={255}
+                autoComplete="email"
+                aria-invalid={errors.email ? true : undefined}
               />
             </Field>
           )}
-          <Field label="メールアドレス" htmlFor="email" error={errors.email}>
-            <input
-              id="email"
-              name="email"
-              type="email"
-              className="input"
-              required
-              autoComplete="email"
-              aria-invalid={errors.email ? true : undefined}
-            />
-          </Field>
-          <Field label="パスワード（8文字以上）" htmlFor="password" error={errors.password}>
+          <Field
+            label={mode === "signup" ? "パスワード（8文字以上）" : "パスワード"}
+            htmlFor="password"
+            error={errors.password}
+          >
             <input
               id="password"
               name="password"
               type="password"
               className="input"
               required
-              minLength={8}
+              minLength={mode === "signup" ? 8 : undefined}
               autoComplete={mode === "signup" ? "new-password" : "current-password"}
               aria-invalid={errors.password ? true : undefined}
             />
@@ -84,18 +90,19 @@ export default function AuthForm({ onLoggedIn }: { onLoggedIn: () => void }) {
             {mode === "signup" ? "登録する" : "ログインする"}
           </Button>
         </form>
+        <div className="auth-switch">
+          <Button
+            variant="ghost"
+            className="auth-link"
+            onClick={() => {
+              setErrors({});
+              setMode(mode === "signup" ? "login" : "signup");
+            }}
+          >
+            {mode === "signup" ? "すでにアカウントがあります" : "アカウントを作成"}
+          </Button>
+        </div>
       </Card>
-      <div className="switch">
-        <Button
-          variant="ghost"
-          onClick={() => {
-            setErrors({});
-            setMode(mode === "signup" ? "login" : "signup");
-          }}
-        >
-          {mode === "signup" ? "登録済みの人は、ログインへ" : "はじめての人は、登録へ"}
-        </Button>
-      </div>
     </div>
   );
 }
