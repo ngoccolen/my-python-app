@@ -3,6 +3,7 @@ import { BrowserRouter, Link, Route, Routes, useNavigate } from "react-router";
 import AuthForm from "./AuthForm";
 import { fetchMe, logout, onUnauthorized, type User } from "./api";
 import { Button } from "./components/ui";
+import GenerateQuestionsPage from "./pages/GenerateQuestionsPage";
 import HomePage from "./pages/HomePage";
 import NotFoundPage from "./pages/NotFoundPage";
 import UnitFormPage from "./pages/UnitFormPage";
@@ -85,6 +86,7 @@ export default function App() {
             <Route path="/" element={page(<HomePage />)} />
             <Route path="/units" element={page(<UnitsPage />)} />
             <Route path="/units/new" element={page(<UnitFormPage />)} />
+            <Route path="/questions/generate" element={page(<GenerateQuestionsPage />)} />
             <Route path="*" element={page(<NotFoundPage />)} />
           </Routes>
         </main>

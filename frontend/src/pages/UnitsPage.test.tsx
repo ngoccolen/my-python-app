@@ -48,6 +48,10 @@ describe("UnitsPage", () => {
     expect(item).toHaveTextContent("中学2年");
     expect(item).toHaveTextContent("0問(うち確認済み0問)");
     expect(screen.getByRole("link", { name: "単元を登録" })).toHaveAttribute("href", "/units/new");
+    expect(screen.getByRole("link", { name: "この単元で問題を作る" })).toHaveAttribute(
+      "href",
+      "/questions/generate?unit_id=1",
+    );
   });
 
   it("単元がないときは、登録を案内する", async () => {

@@ -349,6 +349,16 @@ textarea.input {
   margin-bottom: 12px;
 }
 
+.notice-ai {
+  padding: 10px 14px;
+  border-radius: 10px;
+  border: 1px solid var(--ai-border);
+  background: var(--ai-soft);
+  color: var(--ai);
+  font-weight: 600;
+  margin: 0 0 16px;
+}
+
 /* 削除の確認（同じページの中で、はい・いいえ） */
 .confirm {
   margin-top: 16px;

@@ -3,3 +3,7 @@
 DUPLICATE_UNIT = "同じ単元がすでに登録されています"
 DUPLICATE_USERNAME = "このユーザー名は登録されています。"
 DUPLICATE_EMAIL = "このメールアドレスは登録されています。"
+
+AI_FAILED = "AIで素案を作れませんでした。しばらくしてからもう一度お試しください。"
+AI_TIMEOUT = "AIの応答に時間がかかりすぎました。しばらくしてからもう一度お試しください。"
+NOT_FOUND = "見つかりません"

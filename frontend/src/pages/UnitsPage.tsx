@@ -85,6 +85,9 @@ export default function UnitsPage() {
               <p className="unit-meta">
                 {unit.question_count}問(うち確認済み{unit.confirmed_count}問)
               </p>
+              <LinkButton to={`/questions/generate?unit_id=${unit.id}`} variant="ai">
+                この単元で問題を作る
+              </LinkButton>
             </li>
           ))}
         </ul>

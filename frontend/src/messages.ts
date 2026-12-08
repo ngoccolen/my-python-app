@@ -8,3 +8,10 @@ export const LOADING = "読み込み中です…";
 export const UNITS_EMPTY = "単元がまだありません。「単元を登録」から登録してください。";
 export const UNITS_NO_MATCH = "条件に合う単元はありません。";
 export const DUPLICATE_UNIT = "同じ単元がすでに登録されています";
+
+export const AI_FAILED = "AIで素案を作れませんでした。しばらくしてからもう一度お試しください。";
+export const GENERATE_WAITING = "AIが素案を作っています。しばらくお待ちください…";
+export const PERSONAL_INFO_NOTICE = "個人情報は入れない";
+export const NO_UNITS_GUIDE = "問題を作るには、先に単元を登録してください。";
+export const DRAFTS_ALL_REMOVED =
+  "素案がすべて外されました。もう一度「AIで素案を作る」を押してください。";

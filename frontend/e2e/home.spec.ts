@@ -33,6 +33,22 @@ test("登録すると、名前が出て、単元を登録・一覧表示でき�
   await expect(row).toContainText(testUnit.grade);
   await expect(row).toContainText("0問(うち確認済み0問)");
 
+  // タスク2: AI(E2E では AI_MOCK の決まった出力)で素案を作り、1問外して保存する
+  await row.getByRole("link", { name: "この単元で問題を作る" }).click();
+  await expect(page.getByText("個人情報は入れない")).toBeVisible();
+  await page.getByLabel("問題数").selectOption("3");
+  await page.getByLabel("ねらい").fill("問題文から式を立てられるか確かめる");
+  await page.getByRole("button", { name: "AIで素案を作る" }).click();
+
+  await expect(page.getByRole("button", { name: "この問題を外す" })).toHaveCount(3);
+  await page.getByRole("button", { name: "この問題を外す" }).first().click();
+  await page.getByRole("button", { name: "保存" }).click();
+
+  await expect(page).toHaveURL(/\/units$/);
+  await expect(page.getByRole("listitem").filter({ hasText: testUnit.name })).toContainText(
+    "2問(うち確認済み0問)",
+  );
+
   await page.getByRole("button", { name: "ログアウト" }).click();
   await expect(page.getByRole("heading", { name: "ログイン" })).toBeVisible();
 });
