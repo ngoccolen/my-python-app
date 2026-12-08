@@ -15,3 +15,5 @@ export const PERSONAL_INFO_NOTICE = "個人情報は入れない";
 export const NO_UNITS_GUIDE = "問題を作るには、先に単元を登録してください。";
 export const DRAFTS_ALL_REMOVED =
   "素案がすべて外されました。もう一度「AIで素案を作る」を押してください。";
+export const AI_TIMEOUT =
+  "AIの応答に時間がかかりすぎました。しばらくしてからもう一度お試しください。";

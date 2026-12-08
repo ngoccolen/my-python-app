@@ -3,6 +3,7 @@ import { MemoryRouter, Route, Routes } from "react-router";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import {
   AI_FAILED,
+  AI_TIMEOUT,
   GENERATE_WAITING,
   NO_UNITS_GUIDE,
   PERSONAL_INFO_NOTICE,
@@ -131,6 +132,30 @@ describe("GenerateQuestionsPage", () => {
     expect(screen.getByLabelText("ねらい")).toHaveValue("残したいねらい");
     expect(screen.queryByText("raw error")).not.toBeInTheDocument();
     expect(screen.queryByRole("button", { name: "保存" })).not.toBeInTheDocument();
+  });
+
+  it("時間切れ(504)は、時間切れのメッセージを出す", async () => {
+    stubApi({ generate: () => json({ detail: "raw" }, 504) });
+    renderPage();
+
+    await generate();
+
+    expect(await screen.findByRole("alert")).toHaveTextContent(AI_TIMEOUT);
+  });
+
+  it("本文のない500でも、決まったメッセージを出す", async () => {
+    stubApi({
+      generate: () => ({
+        ok: false,
+        status: 500,
+        json: () => Promise.reject(new Error("no json")),
+      }),
+    });
+    renderPage();
+
+    await generate();
+
+    expect(await screen.findByRole("alert")).toHaveTextContent(AI_FAILED);
   });
 
   it("素案を直し、外した問題を除いて保存すると、単元一覧に移る", async () => {

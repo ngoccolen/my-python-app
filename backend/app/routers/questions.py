@@ -6,6 +6,7 @@ from typing import Annotated
 
 import openai
 from fastapi import APIRouter, Depends, HTTPException, status
+from pydantic import ValidationError
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
@@ -45,7 +46,7 @@ def generate(
     except openai.APITimeoutError:
         logger.exception("AI の呼び出しが時間切れになりました")
         raise HTTPException(status.HTTP_504_GATEWAY_TIMEOUT, AI_TIMEOUT) from None
-    except openai.APIError, RuntimeError, AIOutputError:
+    except openai.OpenAIError, ValidationError, RuntimeError, AIOutputError:
         logger.exception("AI で素案を作れませんでした")
         raise HTTPException(status.HTTP_502_BAD_GATEWAY, AI_FAILED) from None
 

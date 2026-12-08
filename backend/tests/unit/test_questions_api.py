@@ -7,6 +7,7 @@ import httpx2
 import openai
 import pytest
 from fastapi.testclient import TestClient
+from pydantic import ValidationError
 
 from app.ai.generate_questions import AIOutputError
 from app.auth import get_current_user
@@ -136,6 +137,9 @@ def test_AIの時間切れは504(client: TestClient, monkeypatch: pytest.MonkeyP
         openai.APIConnectionError(request=httpx2.Request("POST", "https://api.openai.com")),
         RuntimeError("OPENAI_MODEL が設定されていません"),
         AIOutputError("文字数が上限を超えています"),
+        openai.OpenAIError("api_key が設定されていません"),
+        openai.LengthFinishReasonError(completion=MagicMock()),
+        ValidationError.from_exception_data("Draft", []),
     ],
 )
 def test_AIのその他の失敗は502で生のエラーを返さない(

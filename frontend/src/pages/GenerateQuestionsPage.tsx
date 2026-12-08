@@ -4,6 +4,7 @@ import { apiFetch, saveJson, type Draft, type FieldErrors, type Unit } from "../
 import { Button, Card, ErrorText, Field, LinkButton, PageHeader } from "../components/ui";
 import {
   AI_FAILED,
+  AI_TIMEOUT,
   DRAFTS_ALL_REMOVED,
   GENERATE_WAITING,
   LOADING,
@@ -107,7 +108,7 @@ export default function GenerateQuestionsPage() {
       }
       if (!response.ok) {
         // 入力した内容と、前の素案はそのまま残す
-        setErrors({ form: AI_FAILED });
+        setErrors({ form: response.status === 504 ? AI_TIMEOUT : AI_FAILED });
         return;
       }
       const result = (await response.json()) as Draft[];
