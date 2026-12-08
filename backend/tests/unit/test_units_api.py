@@ -47,7 +47,7 @@ def test_ログインしていないと一覧は401(client: TestClient) -> None:
 
 def test_一覧は単元と問題数を返す(client: TestClient) -> None:
     db = MagicMock()
-    db.scalars.return_value = [make_unit(2, name="新しい単元"), make_unit(1)]
+    db.execute.return_value = [(make_unit(2, name="新しい単元"), 3, 1), (make_unit(1), 0, 0)]
     use_db(db)
 
     response = client.get("/api/units")
@@ -55,17 +55,18 @@ def test_一覧は単元と問題数を返す(client: TestClient) -> None:
     assert response.status_code == 200
     body = response.json()
     assert [unit["name"] for unit in body] == ["新しい単元", "連立方程式の利用"]
-    assert body[0]["question_count"] == 0
-    assert body[0]["confirmed_count"] == 0
+    assert body[0]["question_count"] == 3
+    assert body[0]["confirmed_count"] == 1
+    assert body[1]["question_count"] == 0
     assert body[0]["created_at"].startswith("2026-11-23T05:30:00")
 
 
 def sql_of_list_request(client: TestClient, query: str) -> str:
     db = MagicMock()
-    db.scalars.return_value = []
+    db.execute.return_value = []
     use_db(db)
     assert client.get(f"/api/units{query}").status_code == 200
-    statement = db.scalars.call_args.args[0]
+    statement = db.execute.call_args.args[0]
     return str(statement)
 
 

@@ -6,12 +6,13 @@ from sqlalchemy.orm import Session
 
 from app.db import get_db
 from app.errors import add_error_handlers
-from app.routers import auth, units
+from app.routers import auth, questions, units
 
 app = FastAPI(title="小テストメーカー")
 add_error_handlers(app)
 app.include_router(auth.router)
 app.include_router(units.router)
+app.include_router(questions.router)
 
 
 @app.get("/api/health")

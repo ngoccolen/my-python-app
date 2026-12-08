@@ -124,3 +124,5 @@ export async function saveJson<T>(
   if (!response.ok) return { ok: false, errors: await readErrors(response) };
   return { ok: true, data: (await response.json()) as T };
 }
+
+export type Draft = { question_text: string; answer: string; explanation: string };

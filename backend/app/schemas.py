@@ -1,7 +1,7 @@
 """API が受け取るもの・返すものの形（Pydantic）。"""
 
 from datetime import datetime
-from typing import Annotated
+from typing import Annotated, Literal
 
 from pydantic import BaseModel, ConfigDict, EmailStr, Field, StringConstraints
 
@@ -55,6 +55,72 @@ class UnitRead(BaseModel):
     grade: str
     name: str
     created_at: datetime
-    # 問題の表(questions)は工程2で作る。それまでは 0 を返す
     question_count: int = 0
     confirmed_count: int = 0
+
+
+QUESTION_TEXT_MAX = 500
+ANSWER_MAX = 200
+EXPLANATION_MAX = 500
+AIM_MAX = 100
+COUNT_MIN = 1
+COUNT_MAX = 10
+
+Difficulty = Literal["やさしい", "ふつう", "むずかしい"]
+
+QuestionText = Annotated[
+    str, StringConstraints(strip_whitespace=True, min_length=1, max_length=QUESTION_TEXT_MAX)
+]
+Answer = Annotated[
+    str, StringConstraints(strip_whitespace=True, min_length=1, max_length=ANSWER_MAX)
+]
+Explanation = Annotated[
+    str, StringConstraints(strip_whitespace=True, min_length=1, max_length=EXPLANATION_MAX)
+]
+Aim = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=AIM_MAX)]
+
+
+class GenerateRequest(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    unit_id: int
+    difficulty: Difficulty
+    aim: Aim
+    count: int = Field(ge=COUNT_MIN, le=COUNT_MAX)
+
+
+class Draft(BaseModel):
+    """AI の素案の1問。保存するまでデータに残らない。"""
+
+    question_text: str
+    answer: str
+    explanation: str
+
+
+class QuestionItem(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    question_text: QuestionText
+    answer: Answer
+    explanation: Explanation
+
+
+class QuestionsCreate(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    unit_id: int
+    difficulty: Difficulty
+    items: list[QuestionItem] = Field(min_length=1, max_length=COUNT_MAX)
+
+
+class QuestionRead(BaseModel):
+    id: int
+    unit_id: int
+    unit_name: str
+    difficulty: str
+    question_text: str
+    answer: str
+    explanation: str
+    is_confirmed: bool
+    created_at: datetime
+    updated_at: datetime
