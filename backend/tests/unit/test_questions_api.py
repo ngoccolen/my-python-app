@@ -13,7 +13,7 @@ from app.ai.generate_questions import AIOutputError
 from app.auth import get_current_user
 from app.db import get_db
 from app.main import app
-from app.messages import AI_FAILED, AI_TIMEOUT
+from app.messages import AI_FAILED, AI_TIMEOUT, NOT_FOUND
 from app.models import Question, Unit, User
 from app.schemas import Draft
 
@@ -219,3 +219,38 @@ def test_保存できる問題数は1から10(client: TestClient, items: list[di
 
     assert response.status_code == 422
     assert "items" in response.json()["detail"]["errors"]
+
+
+def test_問題一覧と確認済みの切り替えは要ログイン(client: TestClient) -> None:
+    app.dependency_overrides.pop(get_current_user)
+
+    assert client.get("/api/questions").status_code == 401
+    response = client.patch("/api/questions/1/confirmed", json={"is_confirmed": True})
+    assert response.status_code == 401
+
+
+def test_問題一覧の絞り込みが不正だと422(client: TestClient) -> None:
+    use_db(None)
+
+    response = client.get("/api/questions?confirmed=maybe")
+
+    assert response.status_code == 422
+    assert "confirmed" in response.json()["detail"]["errors"]
+
+
+def test_確認済みの切り替えで存在しない問題は404(client: TestClient) -> None:
+    db = use_db(None)
+    db.execute.return_value.first.return_value = None
+
+    response = client.patch("/api/questions/99/confirmed", json={"is_confirmed": True})
+
+    assert response.status_code == 404
+    assert response.json()["detail"] == NOT_FOUND
+
+
+def test_確認済みの切り替えはis_confirmed以外を受け取らない(client: TestClient) -> None:
+    use_db(None)
+
+    response = client.patch("/api/questions/1/confirmed", json={"is_confirmed": True, "user_id": 1})
+
+    assert response.status_code == 422

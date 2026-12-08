@@ -113,6 +113,12 @@ class QuestionsCreate(BaseModel):
     items: list[QuestionItem] = Field(min_length=1, max_length=COUNT_MAX)
 
 
+class ConfirmedUpdate(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    is_confirmed: bool
+
+
 class QuestionRead(BaseModel):
     id: int
     unit_id: int

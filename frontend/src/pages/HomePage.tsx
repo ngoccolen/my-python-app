@@ -11,6 +11,7 @@ export default function HomePage() {
         <p>{user?.name} さんがログインしています。</p>
         <div className="form-actions">
           <LinkButton to="/units">単元一覧</LinkButton>
+          <LinkButton to="/questions">問題一覧</LinkButton>
           <LinkButton to="/units/new" variant="primary">
             単元を登録
           </LinkButton>

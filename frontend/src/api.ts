@@ -125,4 +125,17 @@ export async function saveJson<T>(
   return { ok: true, data: (await response.json()) as T };
 }
 
+export type Question = {
+  id: number;
+  unit_id: number;
+  unit_name: string;
+  difficulty: string;
+  question_text: string;
+  answer: string;
+  explanation: string;
+  is_confirmed: boolean;
+  created_at: string;
+  updated_at: string;
+};
+
 export type Draft = { question_text: string; answer: string; explanation: string };

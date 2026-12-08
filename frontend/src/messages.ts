@@ -9,6 +9,14 @@ export const UNITS_EMPTY = "単元がまだありません。「単元を登録�
 export const UNITS_NO_MATCH = "条件に合う単元はありません。";
 export const DUPLICATE_UNIT = "同じ単元がすでに登録されています";
 
+export const QUESTIONS_LOAD_ERROR = "問題を読み込めませんでした。もう一度お試しください。";
+export const QUESTIONS_EMPTY =
+  "問題がまだありません。単元から「この単元で問題を作る」を押してください。";
+export const QUESTIONS_NO_MATCH = "条件に合う問題はありません。";
+export const CONFIRM_FAILED = "確認済みの状態を変えられませんでした。もう一度お試しください。";
+export const CONFIRMED_LABEL = "確認済み";
+export const UNCONFIRMED_LABEL = "未確認";
+
 export const AI_FAILED = "AIで素案を作れませんでした。しばらくしてからもう一度お試しください。";
 export const GENERATE_WAITING = "AIが素案を作っています。しばらくお待ちください…";
 export const PERSONAL_INFO_NOTICE = "個人情報は入れない";
