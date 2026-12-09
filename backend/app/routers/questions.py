@@ -2,7 +2,7 @@
 
 import logging
 from datetime import UTC, datetime
-from typing import Annotated
+from typing import Annotated, Literal
 
 import openai
 from fastapi import APIRouter, Depends, HTTPException, status
@@ -15,11 +15,35 @@ from app.auth import CurrentUser
 from app.db import get_db
 from app.messages import AI_FAILED, AI_TIMEOUT, NOT_FOUND
 from app.models import Question, Unit
-from app.schemas import Draft, GenerateRequest, QuestionRead, QuestionsCreate
+from app.schemas import (
+    ConfirmedUpdate,
+    Difficulty,
+    Draft,
+    GenerateRequest,
+    QuestionRead,
+    QuestionsCreate,
+)
 
 logger = logging.getLogger(__name__)
 
 router = APIRouter(prefix="/api/questions", tags=["questions"])
+
+MAX_QUESTIONS = 50
+
+
+def to_read(question: Question, unit_name: str) -> QuestionRead:
+    return QuestionRead(
+        id=question.id,
+        unit_id=question.unit_id,
+        unit_name=unit_name,
+        difficulty=question.difficulty,
+        question_text=question.question_text,
+        answer=question.answer,
+        explanation=question.explanation,
+        is_confirmed=question.is_confirmed,
+        created_at=question.created_at,
+        updated_at=question.updated_at,
+    )
 
 
 def get_own_unit(db: Session, user_id: int, unit_id: int) -> Unit:
@@ -75,18 +99,52 @@ def create_questions(
     db.commit()
     for question in questions:
         db.refresh(question)
-    return [
-        QuestionRead(
-            id=question.id,
-            unit_id=question.unit_id,
-            unit_name=unit.name,
-            difficulty=question.difficulty,
-            question_text=question.question_text,
-            answer=question.answer,
-            explanation=question.explanation,
-            is_confirmed=question.is_confirmed,
-            created_at=question.created_at,
-            updated_at=question.updated_at,
-        )
-        for question in questions
-    ]
+    return [to_read(question, unit.name) for question in questions]
+
+
+@router.get("")
+def list_questions(
+    user: CurrentUser,
+    db: Annotated[Session, Depends(get_db)],
+    unit_id: int | None = None,
+    difficulty: Difficulty | Literal[""] = "",
+    confirmed: Literal["all", "true", "false", ""] = "all",
+) -> list[QuestionRead]:
+    query = (
+        select(Question, Unit.name)
+        .join(Unit, Unit.id == Question.unit_id)
+        .where(Question.user_id == user.id)
+    )
+    if unit_id is not None:
+        get_own_unit(db, user.id, unit_id)
+        query = query.where(Question.unit_id == unit_id)
+    if difficulty:
+        query = query.where(Question.difficulty == difficulty)
+    if confirmed == "true":
+        query = query.where(Question.is_confirmed.is_(True))
+    elif confirmed == "false":
+        query = query.where(Question.is_confirmed.is_(False))
+    query = query.order_by(Question.created_at.desc(), Question.id.desc()).limit(MAX_QUESTIONS)
+    return [to_read(question, unit_name) for question, unit_name in db.execute(query)]
+
+
+@router.patch("/{question_id}/confirmed")
+def set_confirmed(
+    question_id: int,
+    body: ConfirmedUpdate,
+    user: CurrentUser,
+    db: Annotated[Session, Depends(get_db)],
+) -> QuestionRead:
+    row = db.execute(
+        select(Question, Unit.name)
+        .join(Unit, Unit.id == Question.unit_id)
+        .where(Question.id == question_id, Question.user_id == user.id)
+    ).first()
+    if row is None:
+        raise HTTPException(status.HTTP_404_NOT_FOUND, NOT_FOUND)
+    question, unit_name = row
+    question.is_confirmed = body.is_confirmed
+    question.updated_at = datetime.now(UTC)
+    db.commit()
+    db.refresh(question)
+    return to_read(question, unit_name)
