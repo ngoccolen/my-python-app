@@ -87,6 +87,7 @@ export default function App() {
             <Route path="/" element={page(<HomePage />)} />
             <Route path="/units" element={page(<UnitsPage />)} />
             <Route path="/units/new" element={page(<UnitFormPage />)} />
+            <Route path="/units/:id/edit" element={page(<UnitFormPage />)} />
             <Route path="/questions/generate" element={page(<GenerateQuestionsPage />)} />
             <Route path="/questions" element={page(<QuestionsPage />)} />
             <Route path="*" element={page(<NotFoundPage />)} />

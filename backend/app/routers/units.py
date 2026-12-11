@@ -9,9 +9,9 @@ from sqlalchemy.orm import Session
 
 from app.auth import CurrentUser
 from app.db import get_db
-from app.messages import DUPLICATE_UNIT
+from app.messages import DUPLICATE_UNIT, NOT_FOUND
 from app.models import Question, Unit
-from app.schemas import UnitCreate, UnitRead
+from app.schemas import UnitCreate, UnitRead, UnitUpdate
 
 router = APIRouter(prefix="/api/units", tags=["units"])
 
@@ -69,3 +69,63 @@ def create_unit(
         raise HTTPException(status.HTTP_409_CONFLICT, DUPLICATE_UNIT) from None
     db.refresh(unit)
     return UnitRead.model_validate(unit, from_attributes=True)
+
+
+def get_own_unit_read(db: Session, user_id: int, unit_id: int) -> UnitRead:
+    row = db.execute(
+        select(
+            Unit,
+            func.count(Question.id),
+            func.count(Question.id).filter(Question.is_confirmed.is_(True)),
+        )
+        .outerjoin(Question, Question.unit_id == Unit.id)
+        .where(Unit.id == unit_id, Unit.user_id == user_id)
+        .group_by(Unit.id)
+    ).first()
+    if row is None:
+        raise HTTPException(status.HTTP_404_NOT_FOUND, NOT_FOUND)
+    unit, question_count, confirmed_count = row
+    return UnitRead(
+        id=unit.id,
+        subject=unit.subject,
+        grade=unit.grade,
+        name=unit.name,
+        created_at=unit.created_at,
+        question_count=question_count,
+        confirmed_count=confirmed_count,
+    )
+
+
+@router.get("/{unit_id}")
+def get_unit(unit_id: int, user: CurrentUser, db: Annotated[Session, Depends(get_db)]) -> UnitRead:
+    return get_own_unit_read(db, user.id, unit_id)
+
+
+@router.put("/{unit_id}")
+def update_unit(
+    unit_id: int,
+    body: UnitUpdate,
+    user: CurrentUser,
+    db: Annotated[Session, Depends(get_db)],
+) -> UnitRead:
+    unit = db.scalar(select(Unit).where(Unit.id == unit_id, Unit.user_id == user.id))
+    if unit is None:
+        raise HTTPException(status.HTTP_404_NOT_FOUND, NOT_FOUND)
+    unit.subject = body.subject
+    unit.grade = body.grade
+    unit.name = body.name
+    try:
+        db.commit()
+    except IntegrityError:
+        db.rollback()
+        raise HTTPException(status.HTTP_409_CONFLICT, DUPLICATE_UNIT) from None
+    return get_own_unit_read(db, user.id, unit_id)
+
+
+@router.delete("/{unit_id}", status_code=status.HTTP_204_NO_CONTENT)
+def delete_unit(unit_id: int, user: CurrentUser, db: Annotated[Session, Depends(get_db)]) -> None:
+    unit = db.scalar(select(Unit).where(Unit.id == unit_id, Unit.user_id == user.id))
+    if unit is None:
+        raise HTTPException(status.HTTP_404_NOT_FOUND, NOT_FOUND)
+    db.delete(unit)
+    db.commit()

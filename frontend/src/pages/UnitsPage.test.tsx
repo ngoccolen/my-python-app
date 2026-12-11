@@ -1,7 +1,7 @@
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { MemoryRouter } from "react-router";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { UNITS_EMPTY, UNITS_LOAD_ERROR } from "../messages";
+import { UNITS_EMPTY, UNITS_LOAD_ERROR, unitDeleteMessage } from "../messages";
 import UnitsPage from "./UnitsPage";
 
 afterEach(() => {
@@ -83,5 +83,27 @@ describe("UnitsPage", () => {
     renderPage();
 
     expect(await screen.findByText(UNITS_LOAD_ERROR)).toBeInTheDocument();
+  });
+
+  it("削除は件数入りの確認を出し、「はい」で一覧から消す", async () => {
+    const fetchMock = stubUnits([{ ...unit, question_count: 3, confirmed_count: 1 }]);
+    renderPage();
+    await screen.findByRole("listitem");
+    expect(screen.getByRole("link", { name: "編集" })).toHaveAttribute("href", "/units/1/edit");
+
+    fireEvent.click(screen.getByRole("button", { name: "削除する" }));
+    expect(screen.getByText(unitDeleteMessage(3, 1))).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "いいえ" }));
+    expect(screen.queryByText(unitDeleteMessage(3, 1))).not.toBeInTheDocument();
+
+    fetchMock.mockResolvedValue({ ok: true, status: 204 });
+    fireEvent.click(screen.getByRole("button", { name: "削除する" }));
+    fireEvent.click(screen.getByRole("button", { name: "はい" }));
+
+    await waitFor(() => expect(screen.queryByRole("listitem")).not.toBeInTheDocument());
+    expect(fetchMock).toHaveBeenLastCalledWith(
+      "/api/units/1",
+      expect.objectContaining({ method: "DELETE" }),
+    );
   });
 });

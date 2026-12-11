@@ -49,6 +49,10 @@ class UnitCreate(BaseModel):
     name: UnitName
 
 
+class UnitUpdate(UnitCreate):
+    pass
+
+
 class UnitRead(BaseModel):
     id: int
     subject: str

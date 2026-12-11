@@ -104,4 +104,43 @@ describe("UnitFormPage", () => {
     expect(await screen.findByRole("alert")).toHaveTextContent(DUPLICATE_UNIT);
     await waitFor(() => expect(screen.getByLabelText("単元名")).toHaveValue("連立方程式の利用"));
   });
+
+  it("編集画面は現在の内容を入れ、PUT で保存する", async () => {
+    const unit = { id: 5, subject: "数学", grade: "中学2年", name: "旧" };
+    const fetchMock = vi
+      .fn()
+      .mockResolvedValueOnce({ ok: true, status: 200, json: () => Promise.resolve(unit) })
+      .mockResolvedValueOnce({ ok: true, status: 200, json: () => Promise.resolve(unit) });
+    vi.stubGlobal("fetch", fetchMock);
+    render(
+      <MemoryRouter initialEntries={["/units/5/edit"]}>
+        <Routes>
+          <Route path="/units/:id/edit" element={<UnitFormPage />} />
+          <Route path="/units" element={<h1>単元一覧</h1>} />
+        </Routes>
+      </MemoryRouter>,
+    );
+
+    await waitFor(() => expect(screen.getByLabelText("単元名")).toHaveValue("旧"));
+    fireEvent.change(screen.getByLabelText("単元名"), { target: { value: "新" } });
+    fireEvent.click(screen.getByRole("button", { name: "保存" }));
+
+    expect(await screen.findByRole("heading", { name: "単元一覧" })).toBeInTheDocument();
+    const [path, init] = fetchMock.mock.calls[1] as [string, RequestInit];
+    expect(path).toBe("/api/units/5");
+    expect(init.method).toBe("PUT");
+  });
+
+  it("存在しない単元の編集は「見つかりません」を出す", async () => {
+    vi.stubGlobal("fetch", vi.fn().mockResolvedValue({ ok: false, status: 404 }));
+    render(
+      <MemoryRouter initialEntries={["/units/9/edit"]}>
+        <Routes>
+          <Route path="/units/:id/edit" element={<UnitFormPage />} />
+        </Routes>
+      </MemoryRouter>,
+    );
+
+    expect(await screen.findByText(/見つかりません/)).toBeInTheDocument();
+  });
 });
