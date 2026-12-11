@@ -1,11 +1,24 @@
 import { useEffect, useState } from "react";
 import { useNavigate, useParams } from "react-router";
-import { apiFetch, saveJson, type FieldErrors, type Question } from "../api";
+import {
+  apiFetch,
+  readErrors,
+  saveJson,
+  type AssistKind,
+  type AssistResult,
+  type FieldErrors,
+  type Question,
+} from "../api";
 import ConfirmDelete from "../components/ConfirmDelete";
 import { Button, Card, ErrorText, Field, PageHeader } from "../components/ui";
 import { formatDateTime } from "../format";
 import {
+  ASSIST_FAILED,
+  ASSIST_WAITING,
+  AI_TIMEOUT,
   CONFIRMED_LABEL,
+  REVIEW_NOT_REASONABLE,
+  REVIEW_REASONABLE,
   LOADING,
   QUESTION_LOAD_ERROR,
   REQUIRED,
@@ -51,6 +64,9 @@ export default function QuestionDetailPage() {
   const [notFound, setNotFound] = useState(false);
   const [busy, setBusy] = useState(false);
   const [saved, setSaved] = useState(false);
+  const [assisting, setAssisting] = useState(false);
+  const [suggestion, setSuggestion] = useState<AssistResult | null>(null);
+  const [assistError, setAssistError] = useState("");
 
   useEffect(() => {
     let cancelled = false;
@@ -102,6 +118,49 @@ export default function QuestionDetailPage() {
     }
   }
 
+  async function assist(kind: AssistKind) {
+    if (!values) return;
+    setAssisting(true);
+    setSuggestion(null);
+    setAssistError("");
+    try {
+      const response = await apiFetch(`/api/questions/${id}/assist`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ kind, ...values }),
+      });
+      if (response.status === 404) {
+        setNotFound(true);
+        return;
+      }
+      if (response.status === 504) {
+        setAssistError(AI_TIMEOUT);
+        return;
+      }
+      if (response.status === 422) {
+        const found = Object.values(await readErrors(response));
+        setAssistError(found.length > 0 ? found.join(" ") : ASSIST_FAILED);
+        return;
+      }
+      if (!response.ok) {
+        setAssistError(ASSIST_FAILED);
+        return;
+      }
+      setSuggestion((await response.json()) as AssistResult);
+    } catch {
+      setAssistError(ASSIST_FAILED);
+    } finally {
+      setAssisting(false);
+    }
+  }
+
+  function applySuggestion(field: "answer" | "explanation", text: string) {
+    if (!values) return;
+    setSaved(false);
+    setValues({ ...values, [field]: text });
+    setSuggestion(null);
+  }
+
   async function remove() {
     const response = await apiFetch(`/api/questions/${id}`, { method: "DELETE" });
     if (response.status === 404) {
@@ -149,6 +208,62 @@ export default function QuestionDetailPage() {
                 />
               </Field>
             ))}
+            <div className="form-actions">
+              <Button variant="ai" disabled={assisting} onClick={() => void assist("answer")}>
+                AIで正答を作り直す
+              </Button>
+              <Button variant="ai" disabled={assisting} onClick={() => void assist("explanation")}>
+                AIで解説を作り直す
+              </Button>
+              <Button variant="ai" disabled={assisting} onClick={() => void assist("review")}>
+                AIで問題をチェックする
+              </Button>
+            </div>
+            {assisting && <p role="status">{ASSIST_WAITING}</p>}
+            {assistError && (
+              <div role="alert">
+                <ErrorText>{assistError}</ErrorText>
+              </div>
+            )}
+            {suggestion && (
+              <section className="card" aria-label="AIの提案">
+                <h2>AIの提案</h2>
+                {suggestion.kind === "answer" && suggestion.answer && (
+                  <>
+                    <p>{suggestion.answer}</p>
+                    <Button
+                      variant="secondary"
+                      onClick={() => applySuggestion("answer", suggestion.answer ?? "")}
+                    >
+                      使う
+                    </Button>
+                  </>
+                )}
+                {suggestion.kind === "explanation" && suggestion.explanation && (
+                  <>
+                    <p>{suggestion.explanation}</p>
+                    <Button
+                      variant="secondary"
+                      onClick={() => applySuggestion("explanation", suggestion.explanation ?? "")}
+                    >
+                      使う
+                    </Button>
+                  </>
+                )}
+                {suggestion.kind === "review" && (
+                  <>
+                    <p>{suggestion.is_reasonable ? REVIEW_REASONABLE : REVIEW_NOT_REASONABLE}</p>
+                    {suggestion.comments.length > 0 && (
+                      <ul>
+                        {suggestion.comments.map((comment, index) => (
+                          <li key={index}>{comment}</li>
+                        ))}
+                      </ul>
+                    )}
+                  </>
+                )}
+              </section>
+            )}
             {saved && <p role="status">保存しました。</p>}
             <div className="form-actions">
               <Button type="submit" disabled={busy}>
@@ -156,7 +271,9 @@ export default function QuestionDetailPage() {
               </Button>
             </div>
           </form>
-          <ConfirmDelete message="この問題を削除します。元に戻せません。" onConfirm={remove} />
+          <div className="detail-delete">
+            <ConfirmDelete message="この問題を削除します。元に戻せません。" onConfirm={remove} />
+          </div>
         </Card>
       )}
     </>

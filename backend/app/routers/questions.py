@@ -10,18 +10,22 @@ from pydantic import ValidationError
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
+from app.ai.assist_question import assist_question
 from app.ai.generate_questions import AIOutputError, generate_questions
 from app.auth import CurrentUser
 from app.db import get_db
 from app.messages import AI_FAILED, AI_TIMEOUT, NOT_FOUND
 from app.models import Question, Unit
 from app.schemas import (
+    AssistRequest,
+    AssistResult,
     ConfirmedUpdate,
     Difficulty,
     Draft,
     GenerateRequest,
     QuestionRead,
     QuestionsCreate,
+    QuestionUpdate,
 )
 
 logger = logging.getLogger(__name__)
@@ -72,6 +76,40 @@ def generate(
         raise HTTPException(status.HTTP_504_GATEWAY_TIMEOUT, AI_TIMEOUT) from None
     except openai.OpenAIError, ValidationError, RuntimeError, AIOutputError:
         logger.exception("AI で素案を作れませんでした")
+        raise HTTPException(status.HTTP_502_BAD_GATEWAY, AI_FAILED) from None
+
+
+@router.post("/{question_id}/assist")
+def assist(
+    question_id: int,
+    body: AssistRequest,
+    user: CurrentUser,
+    db: Annotated[Session, Depends(get_db)],
+) -> AssistResult:
+    row = db.execute(
+        select(Question, Unit)
+        .join(Unit, Unit.id == Question.unit_id)
+        .where(Question.id == question_id, Question.user_id == user.id)
+    ).first()
+    if row is None:
+        raise HTTPException(status.HTTP_404_NOT_FOUND, NOT_FOUND)
+    question, unit = row
+    try:
+        return assist_question(
+            kind=body.kind,
+            subject=unit.subject,
+            grade=unit.grade,
+            unit_name=unit.name,
+            difficulty=question.difficulty,
+            question_text=body.question_text,
+            answer=body.answer,
+            explanation=body.explanation,
+        )
+    except openai.APITimeoutError:
+        logger.exception("AI の呼び出しが時間切れになりました")
+        raise HTTPException(status.HTTP_504_GATEWAY_TIMEOUT, AI_TIMEOUT) from None
+    except openai.OpenAIError, ValidationError, RuntimeError, AIOutputError:
+        logger.exception("AI で提案を作れませんでした")
         raise HTTPException(status.HTTP_502_BAD_GATEWAY, AI_FAILED) from None
 
 
@@ -128,6 +166,51 @@ def list_questions(
     return [to_read(question, unit_name) for question, unit_name in db.execute(query)]
 
 
+def get_own_question(db: Session, user_id: int, question_id: int) -> tuple[Question, str]:
+    row = db.execute(
+        select(Question, Unit.name)
+        .join(Unit, Unit.id == Question.unit_id)
+        .where(Question.id == question_id, Question.user_id == user_id)
+    ).first()
+    if row is None:
+        raise HTTPException(status.HTTP_404_NOT_FOUND, NOT_FOUND)
+    return row[0], row[1]
+
+
+@router.get("/{question_id}")
+def get_question(
+    question_id: int, user: CurrentUser, db: Annotated[Session, Depends(get_db)]
+) -> QuestionRead:
+    question, unit_name = get_own_question(db, user.id, question_id)
+    return to_read(question, unit_name)
+
+
+@router.put("/{question_id}")
+def update_question(
+    question_id: int,
+    body: QuestionUpdate,
+    user: CurrentUser,
+    db: Annotated[Session, Depends(get_db)],
+) -> QuestionRead:
+    question, unit_name = get_own_question(db, user.id, question_id)
+    question.question_text = body.question_text
+    question.answer = body.answer
+    question.explanation = body.explanation
+    question.updated_at = datetime.now(UTC)
+    db.commit()
+    db.refresh(question)
+    return to_read(question, unit_name)
+
+
+@router.delete("/{question_id}", status_code=status.HTTP_204_NO_CONTENT)
+def delete_question(
+    question_id: int, user: CurrentUser, db: Annotated[Session, Depends(get_db)]
+) -> None:
+    question, _ = get_own_question(db, user.id, question_id)
+    db.delete(question)
+    db.commit()
+
+
 @router.patch("/{question_id}/confirmed")
 def set_confirmed(
     question_id: int,
@@ -135,14 +218,7 @@ def set_confirmed(
     user: CurrentUser,
     db: Annotated[Session, Depends(get_db)],
 ) -> QuestionRead:
-    row = db.execute(
-        select(Question, Unit.name)
-        .join(Unit, Unit.id == Question.unit_id)
-        .where(Question.id == question_id, Question.user_id == user.id)
-    ).first()
-    if row is None:
-        raise HTTPException(status.HTTP_404_NOT_FOUND, NOT_FOUND)
-    question, unit_name = row
+    question, unit_name = get_own_question(db, user.id, question_id)
     question.is_confirmed = body.is_confirmed
     question.updated_at = datetime.now(UTC)
     db.commit()

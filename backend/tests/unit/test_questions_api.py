@@ -254,3 +254,97 @@ def test_確認済みの切り替えはis_confirmed以外を受け取らない(c
     response = client.patch("/api/questions/1/confirmed", json={"is_confirmed": True, "user_id": 1})
 
     assert response.status_code == 422
+
+
+def make_question() -> Question:
+    now = datetime(2026, 11, 23, tzinfo=UTC)
+    return Question(
+        id=5,
+        user_id=7,
+        unit_id=1,
+        difficulty="ふつう",
+        question_text="旧問題",
+        answer="旧正答",
+        explanation="旧解説",
+        is_confirmed=True,
+        created_at=now,
+        updated_at=now,
+    )
+
+
+def test_問題の詳細・編集・削除は要ログイン(client: TestClient) -> None:
+    app.dependency_overrides.pop(get_current_user)
+
+    assert client.get("/api/questions/5").status_code == 401
+    assert client.put("/api/questions/5", json=ITEM).status_code == 401
+    assert client.delete("/api/questions/5").status_code == 401
+
+
+def test_他人や存在しない問題は取得・編集・削除とも404(client: TestClient) -> None:
+    db = use_db(None)
+    db.execute.return_value.first.return_value = None
+
+    for response in (
+        client.get("/api/questions/99"),
+        client.put("/api/questions/99", json=ITEM),
+        client.delete("/api/questions/99"),
+    ):
+        assert response.status_code == 404
+        assert response.json()["detail"] == NOT_FOUND
+    db.delete.assert_not_called()
+
+
+def test_問題を直しても確認済み状態は変わらない(client: TestClient) -> None:
+    db = use_db(None)
+    question = make_question()
+    db.execute.return_value.first.return_value = (question, "連立方程式の利用")
+
+    response = client.put(
+        "/api/questions/5",
+        json={"question_text": " 新問題 ", "answer": "新正答", "explanation": "新解説"},
+    )
+
+    assert response.status_code == 200
+    body = response.json()
+    assert body["question_text"] == "新問題"
+    assert body["is_confirmed"] is True
+    assert question.updated_at > datetime(2026, 11, 23, tzinfo=UTC)
+
+
+@pytest.mark.parametrize(
+    ("field", "value"),
+    [
+        ("question_text", ""),
+        ("question_text", "あ" * 501),
+        ("answer", "  "),
+        ("answer", "あ" * 201),
+        ("explanation", ""),
+        ("explanation", "あ" * 501),
+    ],
+)
+def test_問題の編集で空や上限超えは422(client: TestClient, field: str, value: str) -> None:
+    use_db(None)
+
+    response = client.put("/api/questions/5", json={**ITEM, field: value})
+
+    assert response.status_code == 422
+    assert field in response.json()["detail"]["errors"]
+
+
+def test_問題の編集はis_confirmedを受け取らない(client: TestClient) -> None:
+    use_db(None)
+
+    response = client.put("/api/questions/5", json={**ITEM, "is_confirmed": False})
+
+    assert response.status_code == 422
+
+
+def test_問題を削除すると204(client: TestClient) -> None:
+    db = use_db(None)
+    question = make_question()
+    db.execute.return_value.first.return_value = (question, "単元")
+
+    response = client.delete("/api/questions/5")
+
+    assert response.status_code == 204
+    db.delete.assert_called_once_with(question)

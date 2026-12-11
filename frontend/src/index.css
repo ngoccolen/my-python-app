@@ -386,6 +386,11 @@ textarea.input {
 }
 
 /* 削除の確認（同じページの中で、はい・いいえ） */
+.detail-delete {
+  margin-top: 28px;
+  padding-top: 20px;
+  border-top: 1px solid var(--border);
+}
 .confirm {
   margin-top: 16px;
   padding: 14px 16px;
