@@ -208,7 +208,7 @@ export default function QuestionDetailPage() {
                 />
               </Field>
             ))}
-            <div className="form-actions">
+            <div className="form-actions assist-actions">
               <Button variant="ai" disabled={assisting} onClick={() => void assist("answer")}>
                 AIで正答を作り直す
               </Button>
@@ -265,15 +265,13 @@ export default function QuestionDetailPage() {
               </section>
             )}
             {saved && <p role="status">保存しました。</p>}
-            <div className="form-actions">
+            <div className="form-actions detail-actions">
               <Button type="submit" disabled={busy}>
                 保存
               </Button>
+              <ConfirmDelete message="この問題を削除します。元に戻せません。" onConfirm={remove} />
             </div>
           </form>
-          <div className="detail-delete">
-            <ConfirmDelete message="この問題を削除します。元に戻せません。" onConfirm={remove} />
-          </div>
         </Card>
       )}
     </>
