@@ -66,12 +66,18 @@ AIの結果(素案)は保存しない。先生が「保存」を押した問題�
 | PUT | /api/questions/{id} | はい | 問題文・正答・解説を更新。確認済み状態は変えない | question_text, answer, explanation | 問題 |
 | PATCH | /api/questions/{id}/confirmed | はい | 「確認済み」「未確認」を切り替える | is_confirmed | 問題 |
 | DELETE | /api/questions/{id} | はい | 問題を削除 | — | 204 |
+| POST | /api/questions/{id}/assist | はい | 編集中の問題をAIで直す・確認する。保存しない。AI失敗は 502、時間切れは 504 | kind(`answer` / `explanation` / `review`)、question_text, answer, explanation(画面で直している途中の内容。各上限は問題と同じ) | assist 結果(kind, answer?, explanation?, is_reasonable?, comments) |
 
 ログアウトはAPIを使わず、画面側で保存したトークンを捨てるだけ。
 
 AIのAPIの補足:
 - 科目・学年/レベル・単元名は、unit_id の単元から取り、難易度・ねらい・問題数とあわせて6項目を1回の呼び出しで渡す。
 - 返す件数が count と違う、項目が空、文字数が上限を超えるときは失敗(502)として扱い、素案を返さない。
+
+AI補助 API(`POST /api/questions/{id}/assist`)の補足:
+- `{id}` の問題が自分のものでなければ 404。単元名・難易度は問題から取り、`kind` に応じて、直している途中の内容と一緒に1回の呼び出しで渡す。テーブルは増やさず、問題も更新しない。
+- `kind=answer` は answer だけ、`kind=explanation` は explanation だけ、`kind=review` は is_reasonable と comments(0〜5個、各1〜200文字)だけを返す。ほかの項目は null / 空。
+- 文字数の上限を超える、必要な項目が空、`kind` に合わない形のときは 502。
 
 ## 画面(7つ)
 
@@ -83,7 +89,7 @@ AIのAPIの補足:
 | 単元の登録・編集 | /units/new, /units/:id/edit | 科目・学年/レベル・単元名の入力、各項目の下のエラー、保存 | GET /api/units/{id}, POST /api/units, PUT /api/units/{id} |
 | 問題をAIで作る | /questions/generate(`?unit_id=` で単元を事前選択) | 単元・難易度・ねらい・問題数の入力、「個人情報は入れない」注意、「AIで素案を作る」、待ち表示、素案(問題ごとに編集・外す)、保存、単元が0件のときの登録案内 | GET /api/units, POST /api/questions/generate, POST /api/questions |
 | 問題一覧 | /questions | 問題(先頭50文字の問題文・単元・難易度・確認済み状態)、単元・難易度・確認済み状態の絞り込み、確認済み/未確認の切り替え | GET /api/units, GET /api/questions, PATCH /api/questions/{id}/confirmed |
-| 問題の詳細・編集・削除 | /questions/:id | 問題文・正答・解説の編集と保存、削除(同じ画面で はい/いいえ。「はい」で問題一覧へ戻る) | GET /api/questions/{id}, PUT /api/questions/{id}, DELETE /api/questions/{id} |
+| 問題の詳細・編集・削除 | /questions/:id | 問題文・正答・解説の編集と保存、削除(同じ画面で はい/いいえ。「はい」で問題一覧へ戻る)、「AIで正答を作り直す」「AIで解説を作り直す」「AIで問題をチェックする」、「AIの提案」欄(「使う」で入力欄に反映)、待ち表示、「個人情報は入れない」注意 | GET /api/questions/{id}, PUT /api/questions/{id}, DELETE /api/questions/{id}, POST /api/questions/{id}/assist |
 
 ログインしていないときは、要ログインの画面を開くとログイン画面を出す。存在しない、または他の人のデータを開くと「見つかりません」を出す。
 
