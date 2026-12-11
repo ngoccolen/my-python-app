@@ -3,6 +3,7 @@ import { useNavigate, useParams } from "react-router";
 import { apiFetch, saveJson, type FieldErrors, type Unit } from "../api";
 import { Button, Card, ErrorText, Field, PageHeader } from "../components/ui";
 import { LOADING, REQUIRED, UNITS_LOAD_ERROR, tooLong } from "../messages";
+import { useLocale } from "../i18n";
 import NotFoundPage from "./NotFoundPage";
 
 const FIELDS = [
@@ -23,6 +24,7 @@ function validate(values: Record<string, string>): FieldErrors {
 }
 
 export default function UnitFormPage() {
+  const { t } = useLocale();
   const { id } = useParams();
   const editing = id !== undefined;
   const navigate = useNavigate();
@@ -86,11 +88,11 @@ export default function UnitFormPage() {
   return (
     <>
       <PageHeader
-        title={editing ? "単元を編集" : "単元を登録"}
-        back={{ to: "/units", label: "単元一覧へ" }}
+        title={t(editing ? "単元を編集" : "単元を登録")}
+        back={{ to: "/units", label: t("単元一覧へ") }}
       />
       <ErrorText>{loadError}</ErrorText>
-      {editing && !initial && !loadError && <p>{LOADING}</p>}
+      {editing && !initial && !loadError && <p>{t(LOADING)}</p>}
       {(!editing || initial) && (
         <Card>
           <form onSubmit={onSubmit} noValidate>
@@ -100,7 +102,7 @@ export default function UnitFormPage() {
               </div>
             )}
             {FIELDS.map(({ key, label }) => (
-              <Field key={key} label={label} htmlFor={key} error={errors[key]}>
+              <Field key={key} label={t(label)} htmlFor={key} error={errors[key]}>
                 <input
                   id={key}
                   name={key}
@@ -111,7 +113,7 @@ export default function UnitFormPage() {
               </Field>
             ))}
             <Button type="submit" disabled={busy}>
-              保存
+              {t("保存")}
             </Button>
           </form>
         </Card>

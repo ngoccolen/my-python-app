@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { Link } from "react-router";
 import { apiFetch, type Unit } from "../api";
+import { useLocale } from "../i18n";
 import { useSession } from "../session";
 
 type Totals = { units: number; questions: number; confirmed: number };
@@ -41,6 +42,7 @@ const STEPS = [
 // ログインした人のホーム。数は自分の単元から数えた実際の値で、ここから各画面へ進む
 export default function HomePage() {
   const { user } = useSession();
+  const { t } = useLocale();
   const [totals, setTotals] = useState<Totals | null>(null);
 
   useEffect(() => {
@@ -67,63 +69,65 @@ export default function HomePage() {
     <>
       <section className="home-hero">
         <div className="home-hero-text">
-          <h1>小テストの問題を、AIと一緒に作る</h1>
+          <h1>{t("小テストの問題を、AIと一緒に作る")}</h1>
           <p className="home-hero-lead">
-            単元を決めて、AIの素案を読んで直し、確認済みの問題だけをためていきます。
+            {t("単元を決めて、AIの素案を読んで直し、確認済みの問題だけをためていきます。")}
           </p>
-          <p className="home-hero-user">{user?.name} さんがログインしています。</p>
+          <p className="home-hero-user">
+            {t("{name} さんがログインしています。", { name: user?.name ?? "" })}
+          </p>
         </div>
       </section>
 
       {totals && (
         <dl className="home-stats">
           <div className="home-stat">
-            <dt>登録した単元</dt>
+            <dt>{t("登録した単元")}</dt>
             <dd>
               {totals.units}
-              <span>個</span>
+              <span>{t("個")}</span>
             </dd>
           </div>
           <div className="home-stat">
-            <dt>保存した問題</dt>
+            <dt>{t("保存した問題")}</dt>
             <dd>
               {totals.questions}
-              <span>問</span>
+              <span>{t("問")}</span>
             </dd>
           </div>
           <div className="home-stat">
-            <dt>確認済み</dt>
+            <dt>{t("確認済み")}</dt>
             <dd className="home-stat-ok">
               {totals.confirmed}
-              <span>問</span>
+              <span>{t("問")}</span>
             </dd>
           </div>
           <div className="home-stat">
-            <dt>未確認</dt>
+            <dt>{t("未確認")}</dt>
             <dd>
               {unconfirmed}
-              <span>問</span>
+              <span>{t("問")}</span>
             </dd>
           </div>
         </dl>
       )}
 
-      <h2 className="home-heading">はじめる</h2>
+      <h2 className="home-heading">{t("はじめる")}</h2>
       <div className="home-shortcuts">
         {SHORTCUTS.map(({ to, title, text, tone }) => (
           <Link key={to} to={to} className={`home-shortcut home-shortcut-${tone}`}>
-            <span className="home-shortcut-title">{title}</span>
-            <span className="home-shortcut-text">{text}</span>
+            <span className="home-shortcut-title">{t(title)}</span>
+            <span className="home-shortcut-text">{t(text)}</span>
           </Link>
         ))}
       </div>
 
-      <h2 className="home-heading">つかいかた</h2>
+      <h2 className="home-heading">{t("つかいかた")}</h2>
       <ol className="home-steps">
         {STEPS.map(({ title, text }) => (
           <li key={title} className="home-step">
-            <span className="home-step-title">{title}</span>
-            <span className="home-step-text">{text}</span>
+            <span className="home-step-title">{t(title)}</span>
+            <span className="home-step-text">{t(text)}</span>
           </li>
         ))}
       </ol>

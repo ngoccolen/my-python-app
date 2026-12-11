@@ -3,15 +3,11 @@ import { apiFetch, type Unit } from "../api";
 import ConfirmDelete from "../components/ConfirmDelete";
 import { Card, ErrorText, Field, LinkButton, PageHeader } from "../components/ui";
 
-import {
-  LOADING,
-  UNITS_EMPTY,
-  UNITS_LOAD_ERROR,
-  UNITS_NO_MATCH,
-  unitDeleteMessage,
-} from "../messages";
+import { useLocale } from "../i18n";
+import { LOADING, UNITS_EMPTY, UNITS_LOAD_ERROR, UNITS_NO_MATCH } from "../messages";
 
 export default function UnitsPage() {
+  const { t } = useLocale();
   const [subject, setSubject] = useState("");
   const [grade, setGrade] = useState("");
   const [units, setUnits] = useState<Unit[] | null>(null);
@@ -51,19 +47,19 @@ export default function UnitsPage() {
   return (
     <>
       <PageHeader
-        title="単元一覧"
+        title={t("単元一覧")}
         actions={
           <>
-            <LinkButton to="/questions">問題一覧</LinkButton>
+            <LinkButton to="/questions">{t("問題一覧")}</LinkButton>
             <LinkButton to="/units/new" variant="primary">
-              単元を登録
+              {t("単元を登録")}
             </LinkButton>
           </>
         }
       />
       <Card>
         <div className="form-row">
-          <Field label="科目で絞り込む" htmlFor="filter-subject">
+          <Field label={t("科目で絞り込む")} htmlFor="filter-subject">
             <input
               id="filter-subject"
               className="input"
@@ -71,7 +67,7 @@ export default function UnitsPage() {
               onChange={(event) => setSubject(event.target.value)}
             />
           </Field>
-          <Field label="学年/レベルで絞り込む" htmlFor="filter-grade">
+          <Field label={t("学年/レベルで絞り込む")} htmlFor="filter-grade">
             <input
               id="filter-grade"
               className="input"
@@ -82,11 +78,11 @@ export default function UnitsPage() {
         </div>
       </Card>
       <ErrorText>{error}</ErrorText>
-      {units === null && !error && <p>{LOADING}</p>}
+      {units === null && !error && <p>{t(LOADING)}</p>}
       {units !== null && units.length === 0 && (
         <Card>
           <div className="empty">
-            <p className="empty-text">{filtering ? UNITS_NO_MATCH : UNITS_EMPTY}</p>
+            <p className="empty-text">{t(filtering ? UNITS_NO_MATCH : UNITS_EMPTY)}</p>
           </div>
         </Card>
       )}
@@ -102,7 +98,10 @@ export default function UnitsPage() {
               </div>
               <div className="unit-count">
                 <p className="unit-meta">
-                  {unit.question_count}問(うち確認済み{unit.confirmed_count}問)
+                  {t("{n}問(うち確認済み{m}問)", {
+                    n: unit.question_count,
+                    m: unit.confirmed_count,
+                  })}
                 </p>
                 {unit.question_count > 0 && (
                   <progress
@@ -115,13 +114,16 @@ export default function UnitsPage() {
               </div>
               <div className="form-actions">
                 <LinkButton to={`/questions/generate?unit_id=${unit.id}`} variant="ai">
-                  この単元で問題を作る
+                  {t("この単元で問題を作る")}
                 </LinkButton>
               </div>
               <div className="form-actions card-footer">
-                <LinkButton to={`/units/${unit.id}/edit`}>編集</LinkButton>
+                <LinkButton to={`/units/${unit.id}/edit`}>{t("編集")}</LinkButton>
                 <ConfirmDelete
-                  message={unitDeleteMessage(unit.question_count, unit.confirmed_count)}
+                  message={t(
+                    "この単元の問題{n}問(うち確認済み{m}問)も一緒に削除されます。元に戻せません",
+                    { n: unit.question_count, m: unit.confirmed_count },
+                  )}
                   onConfirm={() => remove(unit.id)}
                 />
               </div>

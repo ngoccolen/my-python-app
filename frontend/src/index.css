@@ -86,9 +86,74 @@ a {
   font-size: 15px;
 }
 .header-user {
-  margin-left: auto;
   color: var(--muted);
   font-size: 14px;
+}
+.lang-menu {
+  position: relative;
+  margin-left: auto;
+}
+.lang-trigger,
+.lang-option {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+  padding: 0 12px;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background: var(--surface);
+  color: var(--text);
+  font: inherit;
+  font-size: 14px;
+  cursor: pointer;
+}
+.lang-trigger:hover,
+.lang-option:hover {
+  background: var(--bg);
+}
+.lang-flag {
+  display: inline-flex;
+  flex-shrink: 0;
+}
+.lang-flag svg {
+  width: 24px;
+  height: 17px;
+  border-radius: 3px;
+  box-shadow: 0 0 0 1px var(--border);
+}
+.lang-caret {
+  width: 0;
+  height: 0;
+  border-left: 4px solid transparent;
+  border-right: 4px solid transparent;
+  border-top: 5px solid var(--muted);
+}
+.lang-list {
+  position: absolute;
+  right: 0;
+  top: calc(100% + 6px);
+  z-index: 10;
+  display: grid;
+  gap: 2px;
+  min-width: 100%;
+  margin: 0;
+  padding: 6px;
+  list-style: none;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  box-shadow: var(--shadow);
+}
+.lang-option {
+  width: 100%;
+  border-color: transparent;
+  white-space: nowrap;
+}
+.lang-option[aria-checked="true"] {
+  background: var(--primary-soft);
+  color: var(--primary);
+  font-weight: 600;
 }
 
 main {
@@ -703,6 +768,12 @@ textarea.input {
   }
   .logo {
     margin-right: auto;
+  }
+  .lang-menu {
+    margin-left: 0;
+  }
+  .lang-name {
+    display: none;
   }
   /* ボタンの文が長いときは、折り返して幅に収める */
   .btn {

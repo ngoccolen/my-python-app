@@ -1,6 +1,7 @@
 // 画面の共通の部品。画面はこの部品と index.css のクラスだけで作る（規約の「Screens and their look」）
 import type { ButtonHTMLAttributes, ReactNode } from "react";
 import { Link } from "react-router";
+import { useLocale } from "../i18n";
 
 type Variant = "primary" | "secondary" | "ai" | "danger" | "ghost";
 
@@ -75,9 +76,11 @@ export function PageHeader({
   );
 }
 
+// サーバーが日本語で返した理由は、ここで今の言語にする
 export function ErrorText({ children }: { children?: ReactNode }) {
+  const { tr } = useLocale();
   if (!children) return null;
-  return <p className="error-text">{children}</p>;
+  return <p className="error-text">{typeof children === "string" ? tr(children) : children}</p>;
 }
 
 // ラベル・入力欄・理由をまとめる。入力欄は children に渡す（id は htmlFor と合わせる）
@@ -96,11 +99,12 @@ export function Field({
   error?: string;
   children: ReactNode;
 }) {
+  const { t } = useLocale();
   return (
     <div className="field">
       <label className="field-label" htmlFor={htmlFor}>
         {label}
-        {optional && <span className="optional">任意</span>}
+        {optional && <span className="optional">{t("任意")}</span>}
       </label>
       {children}
       {hint && <div className="field-hint">{hint}</div>}

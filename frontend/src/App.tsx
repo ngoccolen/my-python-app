@@ -2,7 +2,9 @@ import { useEffect, useState, type ReactNode } from "react";
 import { BrowserRouter, Link, Route, Routes, useNavigate } from "react-router";
 import AuthForm from "./AuthForm";
 import { fetchMe, logout, onUnauthorized, type User } from "./api";
+import LanguageSwitcher from "./components/LanguageSwitcher";
 import { Button } from "./components/ui";
+import { LocaleProvider, useLocale } from "./i18n";
 import GenerateQuestionsPage from "./pages/GenerateQuestionsPage";
 import HomePage from "./pages/HomePage";
 import NotFoundPage from "./pages/NotFoundPage";
@@ -21,6 +23,7 @@ function RequireLogin({ children }: { children: ReactNode }) {
 
 function Header() {
   const { user, setUser } = useSession();
+  const { t } = useLocale();
   const navigate = useNavigate();
   return (
     <header className="app-header">
@@ -29,11 +32,12 @@ function Header() {
           <span className="logo-mark" aria-hidden>
             問
           </span>
-          <span className="logo-name">小テストメーカー</span>
+          <span className="logo-name">{t("小テストメーカー")}</span>
         </Link>
+        <LanguageSwitcher />
         {user && (
           <>
-            <span className="header-user">{user.name} さん</span>
+            <span className="header-user">{t("{name} さん", { name: user.name })}</span>
             <Button
               variant="ghost"
               onClick={() => {
@@ -42,7 +46,7 @@ function Header() {
                 void navigate("/");
               }}
             >
-              ログアウト
+              {t("ログアウト")}
             </Button>
           </>
         )}
@@ -52,6 +56,15 @@ function Header() {
 }
 
 export default function App() {
+  return (
+    <LocaleProvider>
+      <AppContent />
+    </LocaleProvider>
+  );
+}
+
+function AppContent() {
+  const { t } = useLocale();
   const [user, setUser] = useState<User | null>(null);
   const [loading, setLoading] = useState(true);
 
@@ -74,7 +87,7 @@ export default function App() {
     };
   }, []);
 
-  if (loading) return <main>読み込み中…</main>;
+  if (loading) return <main>{t("読み込み中…")}</main>;
 
   // 画面を足すときは、ここに Route を足す（画面は pages/ に置く）
   const page = (element: ReactNode) => <RequireLogin>{element}</RequireLogin>;

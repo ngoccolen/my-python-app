@@ -1,10 +1,12 @@
 import { useState } from "react";
 import { login, register, type FieldErrors } from "./api";
 import { Button, Card, ErrorText, Field } from "./components/ui";
+import { useLocale } from "./i18n";
 
 // 登録とログインのフォーム。入力の誤りは、項目ごとの理由を入力欄の下に、項目が分からない理由（form）を上に出す
 // ほかのフォームも、この形で作る
 export default function AuthForm({ onLoggedIn }: { onLoggedIn: () => void }) {
+  const { t } = useLocale();
   const [mode, setMode] = useState<"login" | "signup">("login");
   const [errors, setErrors] = useState<FieldErrors>({});
   const [busy, setBusy] = useState(false);
@@ -39,13 +41,13 @@ export default function AuthForm({ onLoggedIn }: { onLoggedIn: () => void }) {
     <div className="auth-wrap">
       <Card>
         <form onSubmit={onSubmit}>
-          <h2>{mode === "signup" ? "登録" : "ログイン"}</h2>
+          <h2>{t(mode === "signup" ? "登録" : "ログイン")}</h2>
           {errors.form && (
             <div role="alert">
               <ErrorText>{errors.form}</ErrorText>
             </div>
           )}
-          <Field label="ユーザー名" htmlFor="username" error={errors.username}>
+          <Field label={t("ユーザー名")} htmlFor="username" error={errors.username}>
             <input
               id="username"
               name="username"
@@ -57,7 +59,7 @@ export default function AuthForm({ onLoggedIn }: { onLoggedIn: () => void }) {
             />
           </Field>
           {mode === "signup" && (
-            <Field label="メールアドレス" htmlFor="email" error={errors.email}>
+            <Field label={t("メールアドレス")} htmlFor="email" error={errors.email}>
               <input
                 id="email"
                 name="email"
@@ -71,7 +73,7 @@ export default function AuthForm({ onLoggedIn }: { onLoggedIn: () => void }) {
             </Field>
           )}
           <Field
-            label={mode === "signup" ? "パスワード（8文字以上）" : "パスワード"}
+            label={t(mode === "signup" ? "パスワード（8文字以上）" : "パスワード")}
             htmlFor="password"
             error={errors.password}
           >
@@ -87,7 +89,7 @@ export default function AuthForm({ onLoggedIn }: { onLoggedIn: () => void }) {
             />
           </Field>
           <Button type="submit" disabled={busy} className="btn-block">
-            {mode === "signup" ? "登録する" : "ログインする"}
+            {t(mode === "signup" ? "登録する" : "ログインする")}
           </Button>
         </form>
         <div className="auth-switch">
@@ -99,7 +101,7 @@ export default function AuthForm({ onLoggedIn }: { onLoggedIn: () => void }) {
               setMode(mode === "signup" ? "login" : "signup");
             }}
           >
-            {mode === "signup" ? "すでにアカウントがあります" : "アカウントを作成"}
+            {t(mode === "signup" ? "すでにアカウントがあります" : "アカウントを作成")}
           </Button>
         </div>
       </Card>
