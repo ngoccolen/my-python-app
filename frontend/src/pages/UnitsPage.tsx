@@ -94,21 +94,37 @@ export default function UnitsPage() {
         <ul className="list">
           {units.map((unit) => (
             <li key={unit.id} className="card unit-item">
-              <h2>{unit.name}</h2>
-              <p className="unit-meta">
-                {unit.subject}／{unit.grade}
-              </p>
-              <p className="unit-meta">
-                {unit.question_count}問(うち確認済み{unit.confirmed_count}問)
-              </p>
-              <LinkButton to={`/questions/generate?unit_id=${unit.id}`} variant="ai">
-                この単元で問題を作る
-              </LinkButton>
-              <LinkButton to={`/units/${unit.id}/edit`}>編集</LinkButton>
-              <ConfirmDelete
-                message={unitDeleteMessage(unit.question_count, unit.confirmed_count)}
-                onConfirm={() => remove(unit.id)}
-              />
+              <div className="unit-head">
+                <h2>{unit.name}</h2>
+                <p className="unit-tag">
+                  {unit.subject}／{unit.grade}
+                </p>
+              </div>
+              <div className="unit-count">
+                <p className="unit-meta">
+                  {unit.question_count}問(うち確認済み{unit.confirmed_count}問)
+                </p>
+                {unit.question_count > 0 && (
+                  <progress
+                    className="unit-progress"
+                    max={unit.question_count}
+                    value={unit.confirmed_count}
+                    aria-hidden="true"
+                  />
+                )}
+              </div>
+              <div className="form-actions">
+                <LinkButton to={`/questions/generate?unit_id=${unit.id}`} variant="ai">
+                  この単元で問題を作る
+                </LinkButton>
+              </div>
+              <div className="form-actions card-footer">
+                <LinkButton to={`/units/${unit.id}/edit`}>編集</LinkButton>
+                <ConfirmDelete
+                  message={unitDeleteMessage(unit.question_count, unit.confirmed_count)}
+                  onConfirm={() => remove(unit.id)}
+                />
+              </div>
             </li>
           ))}
         </ul>
