@@ -14,6 +14,7 @@ import {
   UNITS_LOAD_ERROR,
   tooLong,
 } from "../messages";
+import { useLocale } from "../i18n";
 import NotFoundPage from "./NotFoundPage";
 
 const DIFFICULTIES = ["やさしい", "ふつう", "むずかしい"] as const;
@@ -31,6 +32,7 @@ type EditableDraft = Draft & { id: number };
 type Generated = { unitId: number; difficulty: string };
 
 export default function GenerateQuestionsPage() {
+  const { t } = useLocale();
   const navigate = useNavigate();
   const [searchParams] = useSearchParams();
   const [units, setUnits] = useState<Unit[] | null>(null);
@@ -171,16 +173,16 @@ export default function GenerateQuestionsPage() {
 
   return (
     <>
-      <PageHeader title="問題をAIで作る" back={{ to: "/units", label: "単元一覧へ" }} />
+      <PageHeader title={t("問題をAIで作る")} back={{ to: "/units", label: t("単元一覧へ") }} />
       <Card className="card-ai">
-        <p className="notice-ai">{PERSONAL_INFO_NOTICE}</p>
-        {units === null && !loadError && <p>{LOADING}</p>}
+        <p className="notice-ai">{t(PERSONAL_INFO_NOTICE)}</p>
+        {units === null && !loadError && <p>{t(LOADING)}</p>}
         <ErrorText>{loadError}</ErrorText>
         {noUnits && (
           <div className="empty">
-            <p className="empty-text">{NO_UNITS_GUIDE}</p>
+            <p className="empty-text">{t(NO_UNITS_GUIDE)}</p>
             <LinkButton to="/units/new" variant="primary">
-              単元を登録
+              {t("単元を登録")}
             </LinkButton>
           </div>
         )}
@@ -190,7 +192,7 @@ export default function GenerateQuestionsPage() {
               <ErrorText>{errors.form}</ErrorText>
             </div>
           )}
-          <Field label="単元" htmlFor="unit_id" error={errors.unit_id}>
+          <Field label={t("単元")} htmlFor="unit_id" error={errors.unit_id}>
             <select
               id="unit_id"
               className="input"
@@ -206,7 +208,7 @@ export default function GenerateQuestionsPage() {
             </select>
           </Field>
           <div className="form-row">
-            <Field label="難易度" htmlFor="difficulty" error={errors.difficulty}>
+            <Field label={t("難易度")} htmlFor="difficulty" error={errors.difficulty}>
               <select
                 id="difficulty"
                 className="input"
@@ -215,12 +217,12 @@ export default function GenerateQuestionsPage() {
               >
                 {DIFFICULTIES.map((item) => (
                   <option key={item} value={item}>
-                    {item}
+                    {t(item)}
                   </option>
                 ))}
               </select>
             </Field>
-            <Field label="問題数" htmlFor="count" error={errors.count}>
+            <Field label={t("問題数")} htmlFor="count" error={errors.count}>
               <select
                 id="count"
                 className="input"
@@ -229,16 +231,18 @@ export default function GenerateQuestionsPage() {
               >
                 {COUNTS.map((item) => (
                   <option key={item} value={item}>
-                    {item}問
+                    {t("{n}問", { n: item })}
                   </option>
                 ))}
               </select>
             </Field>
           </div>
           <Field
-            label="ねらい"
+            label={t("ねらい")}
             htmlFor="aim"
-            hint="この問題で何を確かめたいかを書きます(100文字まで)。例: 問題文から式を立てられるか確かめる"
+            hint={t(
+              "この問題で何を確かめたいかを書きます(100文字まで)。例: 問題文から式を立てられるか確かめる",
+            )}
             error={errors.aim}
           >
             <input
@@ -250,15 +254,15 @@ export default function GenerateQuestionsPage() {
             />
           </Field>
           <Button type="submit" variant="ai" disabled={noUnits || units === null || generating}>
-            AIで素案を作る
+            {t("AIで素案を作る")}
           </Button>
-          {generating && <p role="status">{GENERATE_WAITING}</p>}
+          {generating && <p role="status">{t(GENERATE_WAITING)}</p>}
         </form>
       </Card>
 
       {drafts !== null && drafts.length === 0 && (
         <Card>
-          <p>{DRAFTS_ALL_REMOVED}</p>
+          <p>{t(DRAFTS_ALL_REMOVED)}</p>
         </Card>
       )}
       {drafts !== null && drafts.length > 0 && (
@@ -266,12 +270,12 @@ export default function GenerateQuestionsPage() {
           <ul className="list">
             {drafts.map((draft, index) => (
               <li key={draft.id} className="card">
-                <h2>{index + 1}問目</h2>
+                <h2>{t("{n}問目", { n: index + 1 })}</h2>
                 {DRAFT_FIELDS.map(({ key, label }) => {
                   const error = draftErrors[`items.${index}.${key}`];
                   const id = `draft-${draft.id}-${key}`;
                   return (
-                    <Field key={key} label={label} htmlFor={id} error={error}>
+                    <Field key={key} label={t(label)} htmlFor={id} error={error}>
                       <textarea
                         id={id}
                         className="input"
@@ -284,7 +288,7 @@ export default function GenerateQuestionsPage() {
                   );
                 })}
                 <Button variant="secondary" onClick={() => removeDraft(draft.id)}>
-                  この問題を外す
+                  {t("この問題を外す")}
                 </Button>
               </li>
             ))}
@@ -297,7 +301,7 @@ export default function GenerateQuestionsPage() {
           <ErrorText>{draftErrors.items}</ErrorText>
           <div className="form-actions">
             <Button onClick={() => void onSave()} disabled={saving}>
-              保存
+              {t("保存")}
             </Button>
           </div>
         </>

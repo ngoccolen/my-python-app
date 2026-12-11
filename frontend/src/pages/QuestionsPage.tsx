@@ -3,6 +3,7 @@ import { Link } from "react-router";
 import { apiFetch, saveJson, type Question, type Unit } from "../api";
 import { Button, Card, ErrorText, Field, PageHeader } from "../components/ui";
 import { formatDateTime } from "../format";
+import { useLocale } from "../i18n";
 import {
   CONFIRMED_LABEL,
   CONFIRM_FAILED,
@@ -22,6 +23,7 @@ function preview(text: string): string {
 }
 
 export default function QuestionsPage() {
+  const { t } = useLocale();
   const [units, setUnits] = useState<Unit[]>([]);
   const [unitId, setUnitId] = useState("");
   const [difficulty, setDifficulty] = useState("");
@@ -94,17 +96,17 @@ export default function QuestionsPage() {
 
   return (
     <>
-      <PageHeader title="問題一覧" back={{ to: "/units", label: "単元一覧" }} />
+      <PageHeader title={t("問題一覧")} back={{ to: "/units", label: t("単元一覧") }} />
       <Card>
         <div className="form-row">
-          <Field label="単元で絞り込む" htmlFor="filter-unit">
+          <Field label={t("単元で絞り込む")} htmlFor="filter-unit">
             <select
               id="filter-unit"
               className="input"
               value={unitId}
               onChange={(event) => setUnitId(event.target.value)}
             >
-              <option value="">すべて</option>
+              <option value="">{t("すべて")}</option>
               {units.map((unit) => (
                 <option key={unit.id} value={unit.id}>
                   {unit.name}（{unit.subject}／{unit.grade}）
@@ -112,42 +114,42 @@ export default function QuestionsPage() {
               ))}
             </select>
           </Field>
-          <Field label="難易度で絞り込む" htmlFor="filter-difficulty">
+          <Field label={t("難易度で絞り込む")} htmlFor="filter-difficulty">
             <select
               id="filter-difficulty"
               className="input"
               value={difficulty}
               onChange={(event) => setDifficulty(event.target.value)}
             >
-              <option value="">すべて</option>
+              <option value="">{t("すべて")}</option>
               {DIFFICULTIES.map((item) => (
                 <option key={item} value={item}>
-                  {item}
+                  {t(item)}
                 </option>
               ))}
             </select>
           </Field>
-          <Field label="確認済み状態で絞り込む" htmlFor="filter-confirmed">
+          <Field label={t("確認済み状態で絞り込む")} htmlFor="filter-confirmed">
             <select
               id="filter-confirmed"
               className="input"
               value={confirmed}
               onChange={(event) => setConfirmed(event.target.value)}
             >
-              <option value="all">すべて</option>
-              <option value="true">{CONFIRMED_LABEL}</option>
-              <option value="false">{UNCONFIRMED_LABEL}</option>
+              <option value="all">{t("すべて")}</option>
+              <option value="true">{t(CONFIRMED_LABEL)}</option>
+              <option value="false">{t(UNCONFIRMED_LABEL)}</option>
             </select>
           </Field>
         </div>
       </Card>
       <ErrorText>{error}</ErrorText>
       <ErrorText>{toggleError}</ErrorText>
-      {questions === null && !error && <p>{LOADING}</p>}
+      {questions === null && !error && <p>{t(LOADING)}</p>}
       {questions !== null && questions.length === 0 && (
         <Card>
           <div className="empty">
-            <p className="empty-text">{filtering ? QUESTIONS_NO_MATCH : QUESTIONS_EMPTY}</p>
+            <p className="empty-text">{t(filtering ? QUESTIONS_NO_MATCH : QUESTIONS_EMPTY)}</p>
           </div>
         </Card>
       )}
@@ -160,9 +162,9 @@ export default function QuestionsPage() {
               </Link>
               <div className="question-meta">
                 <span>{question.unit_name}</span>
-                <span className="badge">{question.difficulty}</span>
+                <span className="badge">{t(question.difficulty)}</span>
                 <span className={question.is_confirmed ? "badge badge-ok" : "badge"}>
-                  {question.is_confirmed ? CONFIRMED_LABEL : UNCONFIRMED_LABEL}
+                  {t(question.is_confirmed ? CONFIRMED_LABEL : UNCONFIRMED_LABEL)}
                 </span>
                 <span>{formatDateTime(question.created_at)}</span>
               </div>
@@ -173,7 +175,7 @@ export default function QuestionsPage() {
                   disabled={toggling === question.id}
                   onClick={() => void toggle(question)}
                 >
-                  {CONFIRMED_LABEL}
+                  {t(CONFIRMED_LABEL)}
                 </Button>
               </div>
             </li>

@@ -25,6 +25,7 @@ import {
   UNCONFIRMED_LABEL,
   tooLong,
 } from "../messages";
+import { useLocale } from "../i18n";
 import NotFoundPage from "./NotFoundPage";
 
 const FIELDS = [
@@ -55,6 +56,7 @@ function toValues(question: Question): Values {
 }
 
 export default function QuestionDetailPage() {
+  const { t } = useLocale();
   const { id } = useParams();
   const navigate = useNavigate();
   const [question, setQuestion] = useState<Question | null>(null);
@@ -173,16 +175,16 @@ export default function QuestionDetailPage() {
 
   return (
     <>
-      <PageHeader title="問題の詳細" back={{ to: "/questions", label: "問題一覧へ" }} />
+      <PageHeader title={t("問題の詳細")} back={{ to: "/questions", label: t("問題一覧へ") }} />
       <ErrorText>{loadError}</ErrorText>
-      {!question && !loadError && <p>{LOADING}</p>}
+      {!question && !loadError && <p>{t(LOADING)}</p>}
       {question && values && (
         <Card>
           <div className="question-meta">
             <span>{question.unit_name}</span>
-            <span className="badge">{question.difficulty}</span>
+            <span className="badge">{t(question.difficulty)}</span>
             <span className={question.is_confirmed ? "badge badge-ok" : "badge"}>
-              {question.is_confirmed ? CONFIRMED_LABEL : UNCONFIRMED_LABEL}
+              {t(question.is_confirmed ? CONFIRMED_LABEL : UNCONFIRMED_LABEL)}
             </span>
             <span>{formatDateTime(question.created_at)}</span>
           </div>
@@ -193,7 +195,7 @@ export default function QuestionDetailPage() {
               </div>
             )}
             {FIELDS.map(({ key, label, rows }) => (
-              <Field key={key} label={label} htmlFor={key} error={errors[key]}>
+              <Field key={key} label={t(label)} htmlFor={key} error={errors[key]}>
                 <textarea
                   id={key}
                   name={key}
@@ -210,24 +212,24 @@ export default function QuestionDetailPage() {
             ))}
             <div className="form-actions assist-actions">
               <Button variant="ai" disabled={assisting} onClick={() => void assist("answer")}>
-                AIで正答を作り直す
+                {t("AIで正答を作り直す")}
               </Button>
               <Button variant="ai" disabled={assisting} onClick={() => void assist("explanation")}>
-                AIで解説を作り直す
+                {t("AIで解説を作り直す")}
               </Button>
               <Button variant="ai" disabled={assisting} onClick={() => void assist("review")}>
-                AIで問題をチェックする
+                {t("AIで問題をチェックする")}
               </Button>
             </div>
-            {assisting && <p role="status">{ASSIST_WAITING}</p>}
+            {assisting && <p role="status">{t(ASSIST_WAITING)}</p>}
             {assistError && (
               <div role="alert">
                 <ErrorText>{assistError}</ErrorText>
               </div>
             )}
             {suggestion && (
-              <section className="card" aria-label="AIの提案">
-                <h2>AIの提案</h2>
+              <section className="card" aria-label={t("AIの提案")}>
+                <h2>{t("AIの提案")}</h2>
                 {suggestion.kind === "answer" && suggestion.answer && (
                   <>
                     <p>{suggestion.answer}</p>
@@ -235,7 +237,7 @@ export default function QuestionDetailPage() {
                       variant="secondary"
                       onClick={() => applySuggestion("answer", suggestion.answer ?? "")}
                     >
-                      使う
+                      {t("使う")}
                     </Button>
                   </>
                 )}
@@ -246,13 +248,13 @@ export default function QuestionDetailPage() {
                       variant="secondary"
                       onClick={() => applySuggestion("explanation", suggestion.explanation ?? "")}
                     >
-                      使う
+                      {t("使う")}
                     </Button>
                   </>
                 )}
                 {suggestion.kind === "review" && (
                   <>
-                    <p>{suggestion.is_reasonable ? REVIEW_REASONABLE : REVIEW_NOT_REASONABLE}</p>
+                    <p>{t(suggestion.is_reasonable ? REVIEW_REASONABLE : REVIEW_NOT_REASONABLE)}</p>
                     {suggestion.comments.length > 0 && (
                       <ul>
                         {suggestion.comments.map((comment, index) => (
@@ -264,12 +266,15 @@ export default function QuestionDetailPage() {
                 )}
               </section>
             )}
-            {saved && <p role="status">保存しました。</p>}
+            {saved && <p role="status">{t("保存しました。")}</p>}
             <div className="form-actions detail-actions">
               <Button type="submit" disabled={busy}>
-                保存
+                {t("保存")}
               </Button>
-              <ConfirmDelete message="この問題を削除します。元に戻せません。" onConfirm={remove} />
+              <ConfirmDelete
+                message={t("この問題を削除します。元に戻せません。")}
+                onConfirm={remove}
+              />
             </div>
           </form>
         </Card>
