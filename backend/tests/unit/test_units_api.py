@@ -10,7 +10,7 @@ from sqlalchemy.exc import IntegrityError
 from app.auth import get_current_user
 from app.db import get_db
 from app.main import app
-from app.messages import DUPLICATE_UNIT
+from app.messages import DUPLICATE_UNIT, NOT_FOUND
 from app.models import Unit, User
 
 VALID = {"subject": "数学", "grade": "中学2年", "name": "連立方程式の利用"}
@@ -168,3 +168,74 @@ def test_同じ単元を重ねて登録すると409(client: TestClient) -> None:
     assert response.status_code == 409
     assert response.json()["detail"] == DUPLICATE_UNIT
     db.rollback.assert_called_once()
+
+
+def test_単元の取得は自分の単元と問題数を返す(client: TestClient) -> None:
+    db = MagicMock()
+    db.execute.return_value.first.return_value = (make_unit(3), 4, 2)
+    use_db(db)
+
+    response = client.get("/api/units/3")
+
+    assert response.status_code == 200
+    assert response.json()["question_count"] == 4
+    assert response.json()["confirmed_count"] == 2
+
+
+def test_存在しない単元や他人の単元は404(client: TestClient) -> None:
+    db = MagicMock()
+    db.execute.return_value.first.return_value = None
+    db.scalar.return_value = None
+    use_db(db)
+
+    assert client.get("/api/units/3").status_code == 404
+    assert client.put("/api/units/3", json=VALID).status_code == 404
+    assert client.delete("/api/units/3").status_code == 404
+    assert client.get("/api/units/3").json()["detail"] == NOT_FOUND
+
+
+def test_単元を直せる(client: TestClient) -> None:
+    unit = make_unit(3)
+    db = MagicMock()
+    db.scalar.return_value = unit
+    db.execute.return_value.first.return_value = (unit, 0, 0)
+    use_db(db)
+
+    response = client.put("/api/units/3", json={**VALID, "name": "  新しい名前  "})
+
+    assert response.status_code == 200
+    assert unit.name == "新しい名前"
+    db.commit.assert_called_once()
+
+
+def test_直した内容が重複すると409(client: TestClient) -> None:
+    db = MagicMock()
+    db.scalar.return_value = make_unit(3)
+    db.commit.side_effect = IntegrityError("update", {}, Exception("duplicate"))
+    use_db(db)
+
+    response = client.put("/api/units/3", json=VALID)
+
+    assert response.status_code == 409
+    assert response.json()["detail"] == DUPLICATE_UNIT
+    db.rollback.assert_called_once()
+
+
+def test_単元の編集も入力条件を確認する(client: TestClient) -> None:
+    response = client.put("/api/units/3", json={"subject": "", "grade": "あ" * 31, "name": "x"})
+
+    assert response.status_code == 422
+    assert set(response.json()["detail"]["errors"]) == {"subject", "grade"}
+
+
+def test_単元を削除できる(client: TestClient) -> None:
+    unit = make_unit(3)
+    db = MagicMock()
+    db.scalar.return_value = unit
+    use_db(db)
+
+    response = client.delete("/api/units/3")
+
+    assert response.status_code == 204
+    db.delete.assert_called_once_with(unit)
+    db.commit.assert_called_once()

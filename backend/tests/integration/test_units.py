@@ -106,3 +106,38 @@ def test_入力が条件に合わないと保存できない() -> None:
 @pytest.mark.integration
 def test_ログインしていないと単元一覧を開けない() -> None:
     assert TestClient(app).get("/api/units").status_code == 401
+
+
+@pytest.mark.integration
+def test_単元を直して削除すると問題もまとめて消える() -> None:
+    client = TestClient(app)
+    headers = login_new_teacher(client)
+    other = login_new_teacher(client)
+    a = client.post(
+        "/api/units", json={"subject": "数学", "grade": "中2", "name": "A"}, headers=headers
+    ).json()
+    b = client.post(
+        "/api/units", json={"subject": "数学", "grade": "中2", "name": "B"}, headers=headers
+    ).json()
+
+    assert (
+        client.put(
+            f"/api/units/{a['id']}",
+            json={"subject": "数学", "grade": "中2", "name": "B"},
+            headers=headers,
+        ).status_code
+        == 409
+    )
+    fixed = client.put(
+        f"/api/units/{a['id']}",
+        json={"subject": "数学", "grade": "中2", "name": "A2"},
+        headers=headers,
+    )
+    assert fixed.status_code == 200
+    assert fixed.json()["name"] == "A2"
+
+    assert client.get(f"/api/units/{a['id']}", headers=other).status_code == 404
+    assert client.delete(f"/api/units/{a['id']}", headers=other).status_code == 404
+
+    assert client.delete(f"/api/units/{b['id']}", headers=headers).status_code == 204
+    assert client.get(f"/api/units/{b['id']}", headers=headers).status_code == 404

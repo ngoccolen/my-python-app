@@ -12,6 +12,7 @@ export const DUPLICATE_UNIT = "同じ単元がすでに登録されています"
 export const QUESTIONS_LOAD_ERROR = "問題を読み込めませんでした。もう一度お試しください。";
 export const QUESTIONS_EMPTY =
   "問題がまだありません。単元から「この単元で問題を作る」を押してください。";
+export const QUESTION_LOAD_ERROR = "問題を読み込めませんでした。もう一度お試しください。";
 export const QUESTIONS_NO_MATCH = "条件に合う問題はありません。";
 export const CONFIRM_FAILED = "確認済みの状態を変えられませんでした。もう一度お試しください。";
 export const CONFIRMED_LABEL = "確認済み";
@@ -25,3 +26,5 @@ export const DRAFTS_ALL_REMOVED =
   "素案がすべて外されました。もう一度「AIで素案を作る」を押してください。";
 export const AI_TIMEOUT =
   "AIの応答に時間がかかりすぎました。しばらくしてからもう一度お試しください。";
+export const unitDeleteMessage = (questionCount: number, confirmedCount: number) =>
+  `この単元の問題${questionCount}問(うち確認済み${confirmedCount}問)も一緒に削除されます。元に戻せません`;

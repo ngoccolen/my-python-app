@@ -1,8 +1,15 @@
 import { useEffect, useState } from "react";
 import { apiFetch, type Unit } from "../api";
+import ConfirmDelete from "../components/ConfirmDelete";
 import { Card, ErrorText, Field, LinkButton, PageHeader } from "../components/ui";
 
-import { LOADING, UNITS_EMPTY, UNITS_LOAD_ERROR, UNITS_NO_MATCH } from "../messages";
+import {
+  LOADING,
+  UNITS_EMPTY,
+  UNITS_LOAD_ERROR,
+  UNITS_NO_MATCH,
+  unitDeleteMessage,
+} from "../messages";
 
 export default function UnitsPage() {
   const [subject, setSubject] = useState("");
@@ -32,6 +39,12 @@ export default function UnitsPage() {
       cancelled = true;
     };
   }, [subject, grade]);
+
+  async function remove(unitId: number) {
+    const response = await apiFetch(`/api/units/${unitId}`, { method: "DELETE" });
+    if (!response.ok && response.status !== 404) throw new Error("delete failed");
+    setUnits((current) => current?.filter((unit) => unit.id !== unitId) ?? null);
+  }
 
   const filtering = subject.trim() !== "" || grade.trim() !== "";
 
@@ -91,6 +104,11 @@ export default function UnitsPage() {
               <LinkButton to={`/questions/generate?unit_id=${unit.id}`} variant="ai">
                 この単元で問題を作る
               </LinkButton>
+              <LinkButton to={`/units/${unit.id}/edit`}>編集</LinkButton>
+              <ConfirmDelete
+                message={unitDeleteMessage(unit.question_count, unit.confirmed_count)}
+                onConfirm={() => remove(unit.id)}
+              />
             </li>
           ))}
         </ul>
