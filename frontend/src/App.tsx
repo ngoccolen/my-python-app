@@ -6,6 +6,7 @@ import { Button } from "./components/ui";
 import GenerateQuestionsPage from "./pages/GenerateQuestionsPage";
 import HomePage from "./pages/HomePage";
 import NotFoundPage from "./pages/NotFoundPage";
+import QuestionDetailPage from "./pages/QuestionDetailPage";
 import QuestionsPage from "./pages/QuestionsPage";
 import UnitFormPage from "./pages/UnitFormPage";
 import UnitsPage from "./pages/UnitsPage";
@@ -90,6 +91,7 @@ export default function App() {
             <Route path="/units/:id/edit" element={page(<UnitFormPage />)} />
             <Route path="/questions/generate" element={page(<GenerateQuestionsPage />)} />
             <Route path="/questions" element={page(<QuestionsPage />)} />
+            <Route path="/questions/:id" element={page(<QuestionDetailPage />)} />
             <Route path="*" element={page(<NotFoundPage />)} />
           </Routes>
         </main>

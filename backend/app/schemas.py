@@ -117,6 +117,42 @@ class QuestionsCreate(BaseModel):
     items: list[QuestionItem] = Field(min_length=1, max_length=COUNT_MAX)
 
 
+class QuestionUpdate(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    question_text: QuestionText
+    answer: Answer
+    explanation: Explanation
+
+
+COMMENT_MAX = 200
+COMMENTS_MAX = 5
+AssistKind = Literal["answer", "explanation", "review"]
+
+
+class AssistRequest(BaseModel):
+    """編集中(保存前)の内容。正答・解説は空でもよい(作り直したい項目を空にして頼めるように)。"""
+
+    model_config = ConfigDict(extra="forbid")
+
+    kind: AssistKind
+    question_text: QuestionText
+    answer: Annotated[str, StringConstraints(strip_whitespace=True, max_length=ANSWER_MAX)] = ""
+    explanation: Annotated[
+        str, StringConstraints(strip_whitespace=True, max_length=EXPLANATION_MAX)
+    ] = ""
+
+
+class AssistResult(BaseModel):
+    """AI の提案。保存するまでデータに残らない。kind に合う項目だけが入る。"""
+
+    kind: AssistKind
+    answer: str | None = None
+    explanation: str | None = None
+    is_reasonable: bool | None = None
+    comments: list[str] = []
+
+
 class ConfirmedUpdate(BaseModel):
     model_config = ConfigDict(extra="forbid")
 

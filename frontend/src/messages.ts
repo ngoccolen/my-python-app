@@ -20,6 +20,10 @@ export const UNCONFIRMED_LABEL = "未確認";
 
 export const AI_FAILED = "AIで素案を作れませんでした。しばらくしてからもう一度お試しください。";
 export const GENERATE_WAITING = "AIが素案を作っています。しばらくお待ちください…";
+export const ASSIST_FAILED = "AIの提案を作れませんでした。しばらくしてからもう一度お試しください。";
+export const ASSIST_WAITING = "AIが考えています。しばらくお待ちください…";
+export const REVIEW_REASONABLE = "問題として適切です。";
+export const REVIEW_NOT_REASONABLE = "見直したほうがよい点があります。";
 export const PERSONAL_INFO_NOTICE = "個人情報は入れない";
 export const NO_UNITS_GUIDE = "問題を作るには、先に単元を登録してください。";
 export const DRAFTS_ALL_REMOVED =

@@ -138,4 +138,14 @@ export type Question = {
   updated_at: string;
 };
 
+export type AssistKind = "answer" | "explanation" | "review";
+
+export type AssistResult = {
+  kind: AssistKind;
+  answer: string | null;
+  explanation: string | null;
+  is_reasonable: boolean | null;
+  comments: string[];
+};
+
 export type Draft = { question_text: string; answer: string; explanation: string };

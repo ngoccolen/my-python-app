@@ -89,7 +89,7 @@ AI補助 API(`POST /api/questions/{id}/assist`)の補足:
 | 単元の登録・編集 | /units/new, /units/:id/edit | 科目・学年/レベル・単元名の入力、各項目の下のエラー、保存 | GET /api/units/{id}, POST /api/units, PUT /api/units/{id} |
 | 問題をAIで作る | /questions/generate(`?unit_id=` で単元を事前選択) | 単元・難易度・ねらい・問題数の入力、「個人情報は入れない」注意、「AIで素案を作る」、待ち表示、素案(問題ごとに編集・外す)、保存、単元が0件のときの登録案内 | GET /api/units, POST /api/questions/generate, POST /api/questions |
 | 問題一覧 | /questions | 問題(先頭50文字の問題文・単元・難易度・確認済み状態)、単元・難易度・確認済み状態の絞り込み、確認済み/未確認の切り替え | GET /api/units, GET /api/questions, PATCH /api/questions/{id}/confirmed |
-| 問題の詳細・編集・削除 | /questions/:id | 問題文・正答・解説の編集と保存、削除(同じ画面で はい/いいえ。「はい」で問題一覧へ戻る)、「AIで正答を作り直す」「AIで解説を作り直す」「AIで問題をチェックする」、「AIの提案」欄(「使う」で入力欄に反映)、待ち表示、「個人情報は入れない」注意 | GET /api/questions/{id}, PUT /api/questions/{id}, DELETE /api/questions/{id}, POST /api/questions/{id}/assist |
+| 問題の詳細・編集・削除 | /questions/:id | 問題文・正答・解説の編集と保存、削除(同じ画面で はい/いいえ。「はい」で問題一覧へ戻る)、「AIで正答を作り直す」「AIで解説を作り直す」「AIで問題をチェックする」、「AIの提案」欄(「使う」で入力欄に反映)、待ち表示 | GET /api/questions/{id}, PUT /api/questions/{id}, DELETE /api/questions/{id}, POST /api/questions/{id}/assist |
 
 ログインしていないときは、要ログインの画面を開くとログイン画面を出す。存在しない、または他の人のデータを開くと「見つかりません」を出す。
 
